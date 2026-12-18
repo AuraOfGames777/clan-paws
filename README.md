@@ -1,14 +1,14 @@
-# Clan Paws 🐾
+﻿# Clan Paws ðŸ¾
 
 A free warrior-cats game you can play in your web browser, on a computer or in VR.
 
-**▶ Play it:** https://auraofgames777.github.io/clan-paws/
+**â–¶ Play it:** https://auraofgames777.github.io/clan-paws/
 
 You're the newest apprentice in a forest clan full of cats with random names. Pick your clan, explore the rocky hollow camp and the territory, talk to your clanmates, and train with your mentor: practise battle moves on a cat plush and hunting on a mouse plush.
 
 ## How to play
 
-**On a computer:** WASD to walk, Shift to run, drag the mouse (or ← →) to look, C to crouch, Space to pounce, click to swat, E to talk, Esc to pause.
+**On a computer:** WASD to walk, Shift to run, drag the mouse (or â† â†’) to look, C to crouch, Space to pounce, click to swat, E to talk, Esc to pause.
 
 **In VR (Meta Quest):** open the link above in the Quest Browser and press **Enter VR**.
 - Your hands are your front paws. **Pad** a paw on the ground and pull it back to walk.
