@@ -1,0 +1,2406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clan Paws</title>
+<meta name="claude:search" content="Clan Paws is a 3D first-person cat game where you are a new apprentice in a forest clan camp full of randomly named cats. Pick one of four clans, explore a rocky hollow camp and the forest territory around it, talk to clanmates, and practise battle moves on a cat plush and hunting on a mouse plush. It plays with mouse and keyboard and has a VR mode for headsets.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#fff7e6; --mute:rgba(255,247,230,.7); --panel:rgba(20,26,16,.74);
+  --edge:rgba(255,236,190,.22); --gold:#ffc861; --good:#9be37f;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#101509;color:var(--ink);
+  font:16px/1.5 Nunito,"Segoe UI",system-ui,sans-serif}
+canvas{display:block}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.hide{display:none !important}
+
+/* ---------------- clan picker ---------------- */
+#menu{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;
+  padding:clamp(14px,3vw,34px);gap:14px;
+  background:linear-gradient(180deg,rgba(10,14,6,0) 0%,rgba(10,14,6,.1) 40%,rgba(10,14,6,.86) 78%)}
+#menu h1{font:700 clamp(40px,7vw,72px)/1.02 Fredoka,sans-serif;margin:0;color:#fff3d6;
+  text-shadow:0 3px 0 rgba(0,0,0,.35)}
+#menu .sub{margin:0;color:var(--mute);max-width:60ch}
+#me{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+#me .tag{background:var(--panel);border:1px solid var(--edge);border-radius:999px;padding:8px 16px;font-weight:800}
+#me .tag b{color:var(--gold)}
+#pawdot{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:6px;border:2px solid #fff6}
+.btn{background:var(--panel);color:var(--ink);border:1px solid var(--edge);border-radius:999px;
+  padding:9px 16px;min-height:44px;font-weight:800}
+.btn:hover{border-color:var(--gold)}
+#clans{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:820px){#clans{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.clan{position:relative;text-align:left;border-radius:18px;padding:14px 14px 12px;min-height:150px;
+  border:2px solid transparent;color:#fff;background:var(--c);box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.clan.sel{border-color:#fff;transform:translateY(-4px)}
+.clan svg{width:42px;height:42px;display:block;margin-bottom:6px}
+.clan h2{font:700 24px/1.1 Fredoka,sans-serif;margin:0 0 4px}
+.clan p{margin:0;font-size:14px;line-height:1.35;color:#fffde9}
+.clan .boost{font-weight:800}
+.clan .lock{position:absolute;top:10px;right:12px;font-size:12px;font-weight:800;
+  background:rgba(0,0,0,.4);border-radius:999px;padding:3px 10px}
+.clan.locked{filter:saturate(.55) brightness(.82)}
+#go{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#play{background:var(--gold);color:#2a1d05;border:0;border-radius:999px;padding:13px 28px;
+  font:700 20px Fredoka,sans-serif;min-height:52px}
+#play:disabled{background:#5c5a4c;color:#b9b6a4;cursor:not-allowed}
+#vrnote{font-size:14px;color:var(--mute)}
+#keys{font-size:14px;color:var(--mute)}
+#keys kbd{background:rgba(255,255,255,.12);border-radius:5px;padding:1px 6px;font:inherit;font-weight:800;color:var(--ink)}
+
+/* ---------------- in-game HUD ---------------- */
+#hud{position:fixed;inset:0;pointer-events:none}
+.panel{position:absolute;background:var(--panel);border:1px solid var(--edge);border-radius:14px;padding:10px 14px}
+#tasks{left:14px;top:14px;min-width:220px}
+#tasks h3{margin:0;font:700 18px Fredoka,sans-serif;color:var(--gold)}
+#tasks .who{font-size:13px;color:var(--mute);margin-bottom:6px}
+#tasks .t{font-size:14px;color:var(--mute)}
+#tasks .t.done{color:var(--good)}
+#tasks .stars{color:var(--gold);letter-spacing:1px}
+#tasks .where{font-size:13px;color:var(--ink);margin-top:6px;max-width:230px}
+#dot{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;opacity:.7}
+#prompt{left:50%;bottom:118px;transform:translateX(-50%);font-weight:800;white-space:nowrap}
+#prompt kbd{background:var(--gold);color:#2a1d05;border-radius:6px;padding:0 7px;font:inherit}
+#talk{left:50%;bottom:22px;transform:translateX(-50%);width:min(660px,92vw);pointer-events:auto}
+#talk .name{font:700 17px Fredoka,sans-serif;color:var(--gold)}
+#talk .role{font-size:12px;color:var(--mute);margin-left:6px}
+#talk .say{margin:4px 0 8px;font-size:16px}
+#talk .opts{display:flex;flex-wrap:wrap;gap:8px}
+#talk .opts button{background:rgba(255,255,255,.1);color:var(--ink);border:1px solid var(--edge);
+  border-radius:999px;padding:8px 14px;min-height:40px;font-weight:800}
+#talk .opts button:hover{border-color:var(--gold)}
+#call{left:50%;top:16%;transform:translateX(-50%);text-align:center;background:none;border:0}
+#call .big{font:700 clamp(42px,8vw,76px)/1 Fredoka,sans-serif;color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.4)}
+#call .small{font-weight:800;color:var(--gold);text-shadow:0 2px 0 rgba(0,0,0,.5)}
+#timer{width:min(320px,60vw);height:8px;border-radius:9px;background:rgba(255,255,255,.2);margin:10px auto 0;overflow:hidden}
+#timer i{display:block;height:100%;background:var(--gold);width:100%}
+#toast{left:50%;top:14px;transform:translateX(-50%);font-weight:800;max-width:min(560px,70vw);text-align:center}
+#pause{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;
+  gap:12px;background:rgba(8,10,5,.55);text-align:center;padding:20px}
+#pause h2{font:700 34px Fredoka,sans-serif;margin:0}
+#pause p{margin:0;color:var(--mute)}
+#crouch{right:14px;top:14px;font-weight:800;color:var(--gold)}
+</style>
+</head>
+<body>
+
+<div id="menu">
+  <h1>Clan Paws</h1>
+  <p class="sub">You're the newest apprentice in a clan of forest cats. Every cat gets a random name, and so do you. Pick your clan, explore the camp and the territory, and train with your mentor.</p>
+  <div id="me">
+    <span class="tag"><span id="pawdot"></span>You are <b id="myname">…</b></span>
+    <button class="btn" id="reroll" type="button">New name &amp; fur</button>
+    <button class="btn" id="newcats" type="button">New clanmates</button>
+  </div>
+  <div id="clans"></div>
+  <div id="go">
+    <button id="play" type="button">Join MossClan</button>
+    <button class="btn hide" id="vrbtn" type="button">Enter VR</button>
+    <span id="vrnote"></span>
+  </div>
+  <div id="keys"><kbd>WASD</kbd> walk · <kbd>Shift</kbd> run · <kbd>Mouse</kbd> or <kbd>← →</kbd> look · <kbd>C</kbd> crouch · <kbd>Space</kbd> pounce · <kbd>Click</kbd> swat · <kbd>E</kbd> talk · <kbd>Esc</kbd> pause</div>
+</div>
+
+<div id="hud" class="hide">
+  <div id="dot"></div>
+  <div class="panel" id="tasks"></div>
+  <div class="panel hide" id="crouch">Crouching — sneaky paws</div>
+  <div class="panel hide" id="prompt"></div>
+  <div class="panel hide" id="toast"></div>
+  <div class="panel hide" id="call"><div class="big" id="callbig"></div><div class="small" id="callsmall"></div><div id="timer"><i id="timeri"></i></div></div>
+  <div class="panel hide" id="talk"><div><span class="name" id="tname"></span><span class="role" id="trole"></span></div><div class="say" id="tsay"></div><div class="opts" id="topts"></div></div>
+</div>
+
+<div id="pause" class="hide">
+  <h2>Paused</h2>
+  <p>Click anywhere to keep playing.</p>
+  <button class="btn" id="toclans" type="button">Back to the clans</button>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
+
+const $ = id => document.getElementById(id);
+const QS = new URLSearchParams(location.search);
+
+/* =====================================================================
+   RANDOM NUMBERS AND NOISE
+   A "seeded" random maker gives the same list of numbers every time it
+   starts from the same seed. That's how your clanmates keep their names
+   between visits: we only save the seed, not every cat.
+   "Noise" is smooth randomness: bumpy, but with no sudden jumps. Hills,
+   lumpy rocks and fur patches all come from it.
+   ===================================================================== */
+function rng(seed){
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const hashStr = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
+const pick = (r, list) => list[Math.floor(r() * list.length)];
+const newSeed = () => (Math.random() * 4294967296) >>> 0;
+const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const lerp = (a, b, t) => a + (b - a) * t;
+function hash2(a, b){ let n = Math.imul(a, 374761393) + Math.imul(b, 668265263); n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; }
+function noise2(x, y){
+  const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  return lerp(lerp(hash2(xi, yi), hash2(xi + 1, yi), u), lerp(hash2(xi, yi + 1), hash2(xi + 1, yi + 1), u), v);
+}
+const fbm = (x, y) => noise2(x, y) * 0.55 + noise2(x * 2.1 + 7, y * 2.1) * 0.3 + noise2(x * 4.7, y * 4.7 + 3) * 0.15;
+const noise3 = (x, y, z) => (noise2(x + z * 1.7, y - z * 0.6) + noise2(y + x * 0.7 + 11, z + 5)) * 0.5;
+
+/* =====================================================================
+   THE FOUR CLANS
+   Each has its own camp look and its own boost. Only MossClan is open
+   at the start; the other three are locked.
+   ===================================================================== */
+const CLANS = [
+  { id:'moss', name:'MossClan', color:'#4f7a2c', open:true,
+    boost:'No boost', boostText:'A fair start. Everything is earned the hard way.',
+    crest:'<path d="M21 4C9 14 8 28 21 38 34 28 33 14 21 4Z" fill="#cfe9a0"/><path d="M21 9v27" stroke="#4f7a2c" stroke-width="2.5"/>',
+    t:{ grass:0x5d7a34, grass2:0x7a8c3e, floor:0x8a7454, rock:0x8b8478, rock2:0x6d675e, tree:'oak', trunk:0x5e4632,
+        leaf:[0x3d6b2a, 0x4f7d31, 0x2f5a26, 0x5f8a36], den:0x3f6a2a, berry:0xb8323a, flower:[0xf2e27a, 0xffffff, 0xc9a2e8],
+        skyTop:0x6fa6d8, skyLow:0xd8ead2, sun:0xfff0cf, trees:130, stream:17 } },
+  { id:'creek', name:'CreekClan', color:'#2c6f86',
+    boost:'Swift Paws', boostText:'Run 25% faster than any other cat.',
+    crest:'<path d="M4 17c6-6 11 6 17 0s11 6 17 0M4 27c6-6 11 6 17 0s11 6 17 0" stroke="#bdeeff" stroke-width="4" fill="none" stroke-linecap="round"/>',
+    t:{ grass:0x6f8a46, grass2:0x8fa25a, floor:0x9c8f74, rock:0x9e9a90, rock2:0x7f7a70, tree:'willow', trunk:0x6b5a45,
+        leaf:[0x6c9a48, 0x7fae55, 0x5c8a3e, 0x8fb862], den:0x6d8f4a, berry:0xe8e0c0, flower:[0xffffff, 0x9fd0f0, 0xf2e27a],
+        skyTop:0x7fbde0, skyLow:0xe2f2f4, sun:0xfff6e0, trees:100, stream:14, reeds:true } },
+  { id:'thorn', name:'ThornClan', color:'#5a3e5f',
+    boost:'Strong Swat', boostText:'Your swats hit twice as hard in battle training.',
+    crest:'<path d="M21 4 25 16 37 13 28 22 36 33 23 28 21 39 18 28 6 33 14 22 5 13 17 16Z" fill="#f0c5ef"/>',
+    t:{ grass:0x3f5232, grass2:0x55603a, floor:0x6b5a44, rock:0x6f6a66, rock2:0x55504c, tree:'pine', trunk:0x4a372a,
+        leaf:[0x1f3f2c, 0x284a33, 0x1a3526, 0x2f5539], den:0x2c4434, berry:0x6a2a7a, flower:[0xd59bd8, 0xffffff, 0xb07ac0],
+        skyTop:0x7f93a8, skyLow:0xc6ccc8, sun:0xe8e6ff, trees:170, stream:19 } },
+  { id:'dawn', name:'DawnClan', color:'#b8692c',
+    boost:'Keen Nose', boostText:'See a glowing scent trail to hidden prey.',
+    crest:'<circle cx="21" cy="25" r="9" fill="#ffe3a3"/><path d="M21 6v7M8 12l5 5M34 12l-5 5M3 25h7M32 25h7" stroke="#ffe3a3" stroke-width="3.5" stroke-linecap="round"/>',
+    t:{ grass:0x8a8a46, grass2:0xa6964f, floor:0xa08a62, rock:0xa39a88, rock2:0x86806f, tree:'moor', trunk:0x5d4b33,
+        leaf:[0x5d6b2c, 0x6f7a36, 0x4f5c26, 0x7c8640], den:0x7a6a3a, berry:0xe8a020, flower:[0xffd23d, 0xa369a8, 0xc77ad0],
+        skyTop:0xe8a46a, skyLow:0xffe2b8, sun:0xffd59a, trees:40, stream:20, heather:true } },
+];
+
+/* =====================================================================
+   NAMES
+   A clan name is a "prefix" + a "suffix", like Fern + whisker.
+   Kits end in -kit, apprentices in -paw, the leader in -star.
+   ===================================================================== */
+const PRE = ['Acorn','Alder','Amber','Ash','Basil','Bee','Birch','Bounce','Bracken','Briar','Bright','Brook','Burr',
+  'Cedar','Cinder','Clover','Cloud','Copper','Cricket','Daisy','Dapple','Dew','Dusk','Ember','Fawn','Fern','Finch',
+  'Flint','Frost','Gorse','Hazel','Heron','Holly','Honey','Ivy','Juniper','Kestrel','Lark','Leaf','Lichen','Lily',
+  'Maple','Marsh','Meadow','Mint','Minnow','Mist','Moth','Nettle','Oat','Otter','Owl','Pebble','Pine','Poppy',
+  'Quail','Rain','Reed','Ripple','Robin','Rowan','Rush','Sage','Sedge','Shade','Slate','Sloe','Snow','Sorrel',
+  'Sparrow','Speckle','Spruce','Swift','Tansy','Thistle','Toad','Twig','Vole','Willow','Wren','Yarrow'];
+const SUF = ['fur','pelt','tail','whisker','claw','heart','stripe','leaf','foot','nose','ear','song','wing','step',
+  'shine','cloud','flower','fall','spots','eye','breeze','dapple','fern','frost','berry','shade','light','pool','jaw','storm'];
+
+/* =====================================================================
+   FUR COATS
+   A coat is a recipe: a main colour, a stripe/point colour, how stripy,
+   how much white, and patches. The fur shader (below) paints it on.
+   ===================================================================== */
+const COATS = [
+  // [main, darker (stripes or points), patch]
+  { k:'ginger',  base:0xd27a3a, dark:0x9a4a1c, patch:0xd27a3a },
+  { k:'cream',   base:0xe9c99a, dark:0xc79a68, patch:0xe9c99a },
+  { k:'brown',   base:0x8a6444, dark:0x3e2a1c, patch:0x8a6444 },
+  { k:'silver',  base:0xb9b9bb, dark:0x3c3c40, patch:0xb9b9bb },
+  { k:'grey',    base:0x77777c, dark:0x4a4a50, patch:0x77777c },
+  { k:'black',   base:0x232326, dark:0x161618, patch:0x232326 },
+  { k:'white',   base:0xf1efea, dark:0xd8d2c8, patch:0xf1efea },
+  { k:'tortie',  base:0x2c2420, dark:0x1a1512, patch:0xc66a2c },
+  { k:'calico',  base:0xf1efea, dark:0x2a2320, patch:0xd8813e, calico:true },
+  { k:'point',   base:0xece0cc, dark:0x5a4234, patch:0xece0cc, point:true },
+  { k:'smoky',   base:0x4c4a52, dark:0x2a2930, patch:0x4c4a52 },
+  { k:'fawn',    base:0xb8936a, dark:0x7a5a3c, patch:0xb8936a },
+];
+const EYES = [0x9bc53d, 0x6fae4a, 0xe0a526, 0xd4b43a, 0x6fa7d6, 0xc98a2a, 0x9ab86a, 0xb8d65a];
+function makeLook(r){
+  const c = pick(r, COATS);
+  const stripy = ['ginger','brown','silver','grey','cream','fawn'].includes(c.k) ? (r() < 0.75 ? 0.6 + r() * 0.4 : 0) : 0;
+  let white = r() < 0.45 ? r() * 0.8 : 0;
+  if (c.calico) white = 0.55 + r() * 0.3;
+  if (c.point) white = 0;
+  return {
+    base:c.base, dark:c.dark, patch:c.patch, white:0xf6f3ee, stripe:stripy, whiteAmt:white,
+    patchAmt:(c.k === 'tortie' || c.calico) ? 1 : 0, point:c.point ? 1 : 0,
+    eye:c.point ? 0x6fa7d6 : pick(r, EYES), nose:pick(r, [0xd99aa0, 0xc98488, 0x8a6a68, 0xe2a8ac]),
+    fluffy:r() < 0.3 ? 1.2 : 1, seed:r() * 50,
+  };
+}
+
+/* =====================================================================
+   SAVE
+   Kept in this browser only. If saving is blocked, the game still works.
+   ===================================================================== */
+const SAVE_KEY = 'clanpaws-v1';
+let save = { me:null, catSeed:newSeed(), stars:{ battle:0, hunt:0 }, metMentor:false, clan:'moss' };
+try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s) save = Object.assign(save, s); } catch (e) {}
+function store(){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
+window.claude?.hot?.snapshot?.(() => ({ save }));
+function rollMe(){
+  const r = rng(newSeed());
+  save.me = { pre:pick(r, PRE), look:makeLook(r) };
+  store();
+}
+
+/* =====================================================================
+   SOUND
+   Every sound is made from scratch with the Web Audio API: tiny
+   "synthesizers" built in code, so the page has no sound files.
+   Add ?mute to the address (or call CLAN.mute()) to silence it.
+   ===================================================================== */
+const sound = { ctx:null, master:null, muted:QS.has('mute') };
+function audioOn(){
+  if (sound.ctx) { sound.ctx.resume?.(); return; }
+  try {
+    sound.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    sound.master = sound.ctx.createGain();
+    sound.master.gain.value = sound.muted ? 0 : 0.6;
+    sound.master.connect(sound.ctx.destination);
+  } catch (e) { sound.ctx = null; }
+}
+function tone(f0, f1, dur, type='sine', vol=0.25, pan=0){
+  const c = sound.ctx; if (!c) return;
+  const t = c.currentTime, o = c.createOscillator(), g = c.createGain(), p = c.createStereoPanner();
+  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  p.pan.value = Math.max(-1, Math.min(1, pan));
+  o.connect(g).connect(p).connect(sound.master); o.start(t); o.stop(t + dur + 0.05);
+}
+function thump(vol=0.5){
+  const c = sound.ctx; if (!c) return;
+  const t = c.currentTime, n = Math.floor(c.sampleRate * 0.18), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+  const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = b; f.type = 'lowpass'; f.frequency.value = 600; g.gain.value = vol;
+  s.connect(f).connect(g).connect(sound.master); s.start(t);
+  tone(160, 60, 0.18, 'sine', vol * 0.6);
+}
+const sfx = {
+  swat:  () => thump(0.55),
+  miss:  () => tone(500, 300, 0.12, 'triangle', 0.08),
+  squeak:(pan=0) => { tone(2400, 3200, 0.07, 'sine', 0.12, pan); setTimeout(() => tone(2600, 3600, 0.06, 'sine', 0.1, pan), 90); },
+  meow:  (pan=0, hi=1) => { tone(520 * hi, 820 * hi, 0.18, 'sawtooth', 0.05, pan); setTimeout(() => tone(820 * hi, 430 * hi, 0.32, 'sawtooth', 0.05, pan), 170); },
+  good:  () => { tone(660, 660, 0.1, 'triangle', 0.15); setTimeout(() => tone(990, 990, 0.16, 'triangle', 0.15), 100); },
+  oops:  () => tone(300, 180, 0.25, 'triangle', 0.15),
+  land:  () => tone(120, 70, 0.1, 'sine', 0.25),
+  splash:() => { thump(0.12); tone(900, 300, 0.2, 'sine', 0.05); },
+  chirp: () => { const f = 2600 + Math.random() * 1800, p = Math.random() * 1.6 - 0.8; tone(f, f * 1.25, 0.06, 'sine', 0.035, p); setTimeout(() => tone(f * 1.1, f * 0.9, 0.07, 'sine', 0.03, p), 80); },
+  cheer: () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => tone(f, f, 0.2, 'triangle', 0.14), i * 110)),
+};
+
+/* =====================================================================
+   THE 3D SCENE
+   renderer.xr.enabled turns on WebXR, so the same scene can be shown in
+   a VR headset. Everything the player "is" lives in one group called
+   the rig: the camera (your eyes) and, in VR, the two controllers.
+   ===================================================================== */
+const renderer = new THREE.WebGLRenderer({ antialias:true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.xr.enabled = true;
+renderer.xr.setReferenceSpaceType('local-floor');
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.03, 160);
+const rig = new THREE.Group();
+rig.add(camera);
+scene.add(rig);
+
+const hemi = new THREE.HemisphereLight(0xffffff, 0x4a4a30, 0.9);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffffff, 2.6);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left:-18, right:18, top:18, bottom:-18, near:1, far:80 });
+sun.shadow.bias = -0.0005;
+sun.shadow.normalBias = 0.02;
+scene.add(sun, sun.target);
+const SUN_DIR = new THREE.Vector3(-0.55, 0.75, 0.35).normalize();
+function aimSun(x, z){
+  sun.target.position.set(x, 0, z);
+  sun.position.set(x + SUN_DIR.x * 40, SUN_DIR.y * 40, z + SUN_DIR.z * 40);
+}
+
+/* The sky: a giant ball around everything, coloured with a little
+   shader (a program that runs on the graphics card for every pixel)
+   that fades from deep blue overhead to pale near the horizon, with a
+   soft glow where the sun is. */
+const skyU = { top:{ value:new THREE.Color() }, low:{ value:new THREE.Color() }, sunDir:{ value:SUN_DIR }, sunC:{ value:new THREE.Color() } };
+const sky = new THREE.Mesh(new THREE.SphereGeometry(140, 32, 16), new THREE.ShaderMaterial({
+  uniforms:skyU, side:THREE.BackSide, depthWrite:false, fog:false,
+  vertexShader:'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+  fragmentShader:`uniform vec3 top, low, sunC; uniform vec3 sunDir; varying vec3 vD;
+    void main(){ float h = clamp(vD.y, 0.0, 1.0); vec3 c = mix(low, top, pow(h, 0.55));
+      float s = max(dot(normalize(vD), sunDir), 0.0); c += sunC * (pow(s, 600.0) * 1.2 + pow(s, 12.0) * 0.25);
+      gl_FragColor = vec4(c, 1.0); }`,
+}));
+sky.renderOrder = -1;
+scene.add(sky);
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+/* =====================================================================
+   THE LAND
+   heightAt(x, z) says how high the ground is anywhere. The camp is a
+   sunken stone hollow; the forest territory is up on the "plateau"
+   around it. A sloping path leads out through a bramble tunnel.
+   ===================================================================== */
+const FLOOR_R = 9;          // the flat camp floor
+const RIM_R = 12.6;         // where the hollow's walls reach the top
+const PLATEAU = 2.8;        // how high the forest is above the camp floor
+const WORLD_R = 46;         // how far you can roam
+const TRAIN = { x:-10, z:23 };   // the sandy training hollow, out in the territory
+let streamX = 17;           // the stream runs north-south, east of camp
+const streamAt = z => streamX + Math.sin(z * 0.16) * 3 + Math.sin(z * 0.05 + 1) * 2;
+
+function heightAt(x, z){
+  const r = Math.hypot(x, z);
+  let h = sstep(FLOOR_R, RIM_R, r) * PLATEAU;
+  // the path out of camp: a long gentle ramp cut into the south wall
+  if (z > 0){
+    const e = 1 - sstep(1.5, 2.9, Math.abs(x));
+    const ramp = sstep(FLOOR_R - 0.6, 18.5, z) * PLATEAU;
+    if (ramp < h) h = lerp(h, ramp, e);
+  }
+  // rocky bumps on the hollow's walls
+  const wall = sstep(FLOOR_R + 0.2, FLOOR_R + 1.2, r) * (1 - sstep(RIM_R - 0.6, RIM_R + 0.6, r));
+  h += wall * (noise2(x * 0.9, z * 0.9) - 0.5) * 0.7 * (z > 0 ? sstep(1.5, 3.2, Math.abs(x)) : 1);
+  // gentle hills out in the territory
+  const out = sstep(RIM_R, RIM_R + 6, r);
+  h += out * (fbm(x * 0.05, z * 0.05) - 0.5) * 2.4;
+  // the training hollow is a shallow sandy bowl
+  const dt = Math.hypot(x - TRAIN.x, z - TRAIN.z);
+  h = lerp(h, PLATEAU - 0.45 + dt * dt * 0.012, 1 - sstep(3.0, 6.0, dt));
+  // the stream bed
+  const ds = Math.abs(x - streamAt(z));
+  h -= sstep(2.6, 0.9, ds) * 0.8 * out;
+  return h;
+}
+function inWater(x, z){ return Math.abs(x - streamAt(z)) < 1.25 && Math.hypot(x, z) > RIM_R; }
+
+/* =====================================================================
+   BUILDING TOOLS
+   Thousands of rocks, leaves and trunks would be thousands of separate
+   things for the graphics card to draw, which is slow (especially in a
+   VR headset). So we "batch" them: every shape is coloured, moved into
+   place, then all of them are glued into ONE big shape at the end.
+   ===================================================================== */
+let batch = [];
+const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _s = new THREE.Vector3();
+function put(geo, color, x, y, z, sx=1, sy=1, sz=1, rx=0, ry=0, rz=0, jitter=0.08){
+  let g = geo.index ? geo.toNonIndexed() : geo.clone();
+  for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+  _m4.compose(_v.set(x, y, z), _q.setFromEuler(_e.set(rx, ry, rz)), _s.set(sx, sy, sz));
+  g.applyMatrix4(_m4);
+  const n = g.attributes.position.count, col = new Float32Array(n * 3), c = new THREE.Color(color);
+  const p = g.attributes.position;
+  for (let i = 0; i < n; i++){
+    const j = 1 + (noise3(p.getX(i) * 3, p.getY(i) * 3, p.getZ(i) * 3) - 0.5) * jitter * 2;
+    col[i * 3] = c.r * j; col[i * 3 + 1] = c.g * j; col[i * 3 + 2] = c.b * j;
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  batch.push(g);
+}
+const solidMat = new THREE.MeshStandardMaterial({ vertexColors:true, roughness:0.93, metalness:0 });
+function flush(name, shadows=true){
+  if (!batch.length) return;
+  const m = new THREE.Mesh(mergeGeometries(batch), solidMat);
+  m.name = name; m.castShadow = shadows; m.receiveShadow = true;
+  world.add(m);
+  batch.forEach(g => g.dispose());
+  batch = [];
+}
+/* A lumpy ball: a sphere pushed in and out with noise, so rocks and
+   bushes look natural. The bumps stay smooth because neighbouring
+   points get similar pushes. */
+const blobCache = new Map();
+function blob(amt=0.3, seed=0, w=14, h=10){
+  const key = amt + '|' + (seed | 0) % 12 + '|' + w;
+  if (blobCache.has(key)) return blobCache.get(key);
+  const g = new THREE.SphereGeometry(1, w, h), p = g.attributes.position, v = new THREE.Vector3();
+  const sd = (seed | 0) % 12 * 3.7;
+  for (let i = 0; i < p.count; i++){
+    v.fromBufferAttribute(p, i);
+    const n = noise3(v.x * 1.4 + sd, v.y * 1.4, v.z * 1.4 - sd);
+    v.multiplyScalar(1 + (n - 0.5) * amt * 2);
+    p.setXYZ(i, v.x, v.y, v.z);
+  }
+  g.computeVertexNormals();
+  blobCache.set(key, g);
+  return g;
+}
+const GEO = {
+  cyl:new THREE.CylinderGeometry(0.6, 1, 1, 9, 1),
+  cone:new THREE.ConeGeometry(1, 1, 9, 1),
+  frond:(() => { const g = new THREE.ConeGeometry(0.08, 1, 4, 1); g.translate(0, 0.5, 0); return g; })(),
+  ico:new THREE.IcosahedronGeometry(1, 0),
+  disc:new THREE.CylinderGeometry(1, 1, 1, 14, 1),
+};
+
+/* =====================================================================
+   BUILDING A CAMP AND ITS TERRITORY
+   ===================================================================== */
+const PLACES = {
+  highrock:{ x:0, z:-7.2 }, warriors:{ x:-6.0, z:-3.4 }, apprentices:{ x:6.1, z:-3.6 },
+  nursery:{ x:5.9, z:3.6 }, elders:{ x:-6.2, z:3.7 }, medicine:{ x:-4.2, z:-7.6 },
+  freshkill:{ x:1.7, z:-0.9 }, campTree:{ x:7.6, z:0.1 },
+};
+let GRASS_PATCHES = [];
+let world = null, obstacles = [], platforms = [], clan = null, grassMesh = null;
+const windU = { value:0 };
+
+function disposeWorld(){
+  if (!world) return;
+  scene.remove(world);
+  world.traverse(o => {
+    if (o.geometry && !o.userData.keepGeo) o.geometry.dispose();
+    if (o.material && o.material !== solidMat) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.map?.dispose(); m.dispose(); });
+  });
+  world = null;
+}
+
+function buildCamp(c){
+  disposeWorld();
+  clan = c;
+  const t = c.t, r = rng(hashStr(c.id));
+  streamX = t.stream;
+  world = new THREE.Group();
+  scene.add(world);
+  obstacles = []; platforms = [];
+
+  skyU.top.value.setHex(t.skyTop); skyU.low.value.setHex(t.skyLow); skyU.sunC.value.setHex(t.sun);
+  scene.background = new THREE.Color(t.skyLow);
+  scene.fog = new THREE.Fog(t.skyLow, 22, 75);
+  hemi.color.setHex(t.skyTop).lerp(new THREE.Color(0xffffff), 0.5); hemi.groundColor.setHex(t.grass).multiplyScalar(0.6);
+  sun.color.setHex(t.sun);
+
+  GRASS_PATCHES = [];
+  for (let i = 0; i < 7; i++){
+    const a = i / 7 * Math.PI * 2 + 0.4, d = 6.5 + (i % 2) * 1.2;
+    GRASS_PATCHES.push({ x:TRAIN.x + Math.cos(a) * d, z:TRAIN.z + Math.sin(a) * d });
+  }
+
+  buildGround(t);
+  buildHollowWalls(t, r);
+  buildHighrock(t, r);
+  buildDens(t, r);
+  buildCampDetails(t, r);
+  flush('camp');
+  buildTerritory(t, r);
+  flush('territory');
+  buildWater(t);
+  buildGrass(t, r);
+  buildTraining(t);
+  buildMotes();
+}
+
+/* ---------- the ground: one big sheet bent into hills ---------- */
+function buildGround(t){
+  const g = new THREE.PlaneGeometry(WORLD_R * 2 + 30, WORLD_R * 2 + 30, 190, 190);
+  g.rotateX(-Math.PI / 2);
+  const p = g.attributes.position, col = [];
+  const cGrass = new THREE.Color(t.grass), cGrass2 = new THREE.Color(t.grass2), cFloor = new THREE.Color(t.floor);
+  const cRock = new THREE.Color(t.rock2), cSand = new THREE.Color(0xc7aa78), cMud = new THREE.Color(0x5a4a36), tmp = new THREE.Color();
+  for (let i = 0; i < p.count; i++){
+    const x = p.getX(i), z = p.getZ(i), h = heightAt(x, z), r = Math.hypot(x, z);
+    p.setY(i, h);
+    const n = fbm(x * 0.15, z * 0.15);
+    tmp.copy(cGrass).lerp(cGrass2, sstep(0.35, 0.75, n));
+    // camp floor: packed earth with mossy edges
+    const fl = 1 - sstep(FLOOR_R - 3.5, FLOOR_R - 0.2, r);
+    tmp.lerp(cFloor.clone().lerp(cGrass, n * 0.5), fl * 0.85);
+    // steep walls are bare rock
+    const steep = Math.abs(heightAt(x + 0.3, z) - h) + Math.abs(heightAt(x, z + 0.3) - h);
+    tmp.lerp(cRock, sstep(0.12, 0.3, steep));
+    // the path out of camp and over to the training hollow
+    const path = pathDist(x, z);
+    tmp.lerp(cFloor, (1 - sstep(0.5, 1.3, path + (n - 0.5) * 0.8)) * 0.8);
+    // sand in the training hollow, mud by the stream
+    tmp.lerp(cSand, 1 - sstep(3.0, 5.0, Math.hypot(x - TRAIN.x, z - TRAIN.z)));
+    tmp.lerp(cMud, (1 - sstep(1.0, 2.4, Math.abs(x - streamAt(z)))) * sstep(RIM_R, RIM_R + 3, r) * 0.8);
+    col.push(tmp.r, tmp.g, tmp.b);
+  }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.computeVertexNormals();
+  const ground = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors:true, roughness:1 }));
+  ground.receiveShadow = true;
+  world.add(ground);
+}
+const PATH = [[0, 7], [0, 19], [-3, 22], [-7, 23]];
+function pathDist(x, z){
+  let best = 1e9;
+  for (let i = 0; i < PATH.length - 1; i++){
+    const [ax, az] = PATH[i], [bx, bz] = PATH[i + 1], dx = bx - ax, dz = bz - az;
+    const tt = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+    best = Math.min(best, Math.hypot(x - ax - dx * tt, z - az - dz * tt));
+  }
+  return best;
+}
+
+/* ---------- the hollow's rocky walls, with ferns and brambles on top ---------- */
+function buildHollowWalls(t, r){
+  for (let i = 0; i < 95; i++){
+    const a = r() * Math.PI * 2, rr = FLOOR_R + 0.4 + r() * 3.0;
+    const x = Math.sin(a) * rr, z = Math.cos(a) * rr;
+    if (z > 0 && Math.abs(x) < 3.0) continue;                       // keep the path clear
+    const s = 0.5 + r() * 1.1;
+    put(blob(0.35, i), r() < 0.5 ? t.rock : t.rock2, x, heightAt(x, z) + s * 0.1, z, s * (1 + r() * 0.5), s * (0.6 + r() * 0.5), s, r(), r() * 6, r(), 0.12);
+  }
+  // a thick ring of bushes and brambles along the top edge
+  for (let i = 0; i < 120; i++){
+    const a = i / 120 * Math.PI * 2 + r() * 0.03, rr = RIM_R + 0.3 + r() * 1.6;
+    const x = Math.sin(a) * rr, z = Math.cos(a) * rr;
+    if (z > 0 && Math.abs(x) < 2.6) continue;
+    const s = 0.7 + r() * 0.8;
+    put(blob(0.3, i + 3), pick(r, t.leaf), x, heightAt(x, z) + s * 0.4, z, s * 1.2, s, s * 1.2, 0, r() * 6, 0, 0.18);
+    if (r() < 0.25) put(GEO.ico, t.berry, x + (r() - 0.5) * s, heightAt(x, z) + s * 0.9, z + (r() - 0.5) * s, 0.05, 0.05, 0.05);
+  }
+  // the bramble tunnel over the path
+  for (let k = 0; k < 9; k++){
+    const z = RIM_R - 1.6 + k * 0.45, base = heightAt(0, z);
+    for (let j = 0; j < 9; j++){
+      const ang = j / 8 * Math.PI, x = Math.cos(ang) * 1.6, y = base + Math.sin(ang) * 1.7;
+      put(blob(0.4, j + k), pick(r, t.leaf), x, y, z, 0.55, 0.45, 0.55, 0, r() * 6, 0, 0.2);
+    }
+  }
+  for (const s of [-1, 1]) obstacles.push({ x:s * 2.1, z:RIM_R - 0.2, r:0.5 }, { x:s * 2.1, z:RIM_R + 1.4, r:0.5 });
+}
+
+/* ---------- Highrock: the leader's ledge, with a den underneath ---------- */
+function buildHighrock(t, r){
+  const P = PLACES.highrock;
+  put(blob(0.25, 1), t.rock, P.x, 0.9, P.z - 0.4, 2.2, 1.5, 1.8, 0, 0.3, 0, 0.12);
+  put(blob(0.2, 2), t.rock2, P.x + 0.3, 2.0, P.z - 0.6, 1.5, 0.55, 1.3, 0, 0.8, 0, 0.12);     // the flat top
+  put(blob(0.3, 3), t.rock, P.x - 2.0, 0.7, P.z + 0.2, 1.2, 1.0, 1.1, 0, 1, 0, 0.12);
+  put(blob(0.3, 4), t.rock2, P.x + 1.9, 0.5, P.z + 0.6, 0.9, 0.7, 0.8, 0, 2, 0, 0.12);
+  put(blob(0.1, 5), 0x0d0b09, P.x + 0.6, 0.55, P.z + 1.35, 0.55, 0.5, 0.2, 0, 0.3, 0, 0);          // leader's den doorway
+  obstacles.push({ x:P.x, z:P.z - 0.4, r:2.0 }, { x:P.x - 2.0, z:P.z + 0.2, r:1.1 }, { x:P.x + 1.9, z:P.z + 0.6, r:0.85 });
+  platforms.push({ x:P.x + 0.3, z:P.z - 0.6, r:1.2, y:2.5 });
+}
+
+/* A den: a big leafy dome with a dark doorway facing the middle of camp. */
+function den(x, z, s, colors, r, extra){
+  const face = Math.atan2(-x, -z);
+  put(blob(0.18, x * 7), colors[0], x, -s * 0.15, z, s, s * 0.8, s, 0, r() * 6, 0, 0.15);
+  for (let i = 0; i < 46; i++){
+    const a = r() * Math.PI * 2, b = r() * 1.2;
+    if (Math.abs(Math.atan2(Math.sin(a - face), Math.cos(a - face))) < 0.45 && b > 0.6) continue;   // leave the doorway clear
+    const px = x + Math.sin(a) * Math.sin(b) * s * 0.95, pz = z + Math.cos(a) * Math.sin(b) * s * 0.95;
+    const py = Math.cos(b) * s * 0.8 - s * 0.15;
+    put(blob(0.4, i), pick(r, colors), px, py, pz, 0.32 * s, 0.26 * s, 0.32 * s, r(), r() * 6, r(), 0.2);
+    if (extra && r() < 0.3) put(GEO.ico, extra, px * 1.02 - x * 0.02, py + 0.12, pz * 1.02 - z * 0.02, 0.045, 0.045, 0.045);
+  }
+  put(blob(0.1, 9), 0x0d0b09, x + Math.sin(face) * s * 0.9, s * 0.28, z + Math.cos(face) * s * 0.9, s * 0.36, s * 0.32, s * 0.16, 0, face, 0, 0);
+  obstacles.push({ x, z, r:s * 0.95 });
+}
+
+function buildDens(t, r){
+  const P = PLACES, L = t.leaf;
+  den(P.warriors.x, P.warriors.z, 1.75, L, r, t.wall === 'thorns' ? 0x5a4a3a : null);
+  // apprentices' den: a fern bush
+  den(P.apprentices.x, P.apprentices.z, 1.2, [L[3], L[1], L[3]], r, null);
+  for (let i = 0; i < 14; i++){
+    const a = r() * Math.PI * 2;
+    put(GEO.frond, pick(r, L), P.apprentices.x + Math.sin(a) * 1.1, 0, P.apprentices.z + Math.cos(a) * 1.1, 1.2, 0.8, 1.2, Math.cos(a) * 0.9, 0, -Math.sin(a) * 0.9, 0.15);
+  }
+  // nursery: a bramble thicket with berries, soft moss bedding outside
+  den(P.nursery.x, P.nursery.z, 1.4, [L[2], L[0], L[2]], r, t.berry);
+  put(GEO.disc, 0x6f9a3a, P.nursery.x - 1.5, 0.03, P.nursery.z - 0.9, 0.65, 0.06, 0.6, 0, 0, 0, 0.25);
+  // elders' den: a big hollow log, moss growing on top
+  const E = P.elders, la = Math.atan2(-E.x, -E.z) + Math.PI / 2;
+  put(new THREE.CylinderGeometry(0.85, 0.95, 3.2, 14, 1, true), t.trunk, E.x, 0.82, E.z, 1, 1, 1, 0, la, Math.PI / 2, 0.15);
+  put(new THREE.CylinderGeometry(0.72, 0.8, 3.22, 14, 1, true), 0x2a1f16, E.x, 0.82, E.z, 1, 1, 1, 0, la, Math.PI / 2, 0.05);
+  for (let i = 0; i < 9; i++) put(blob(0.3, i), L[1], E.x + Math.sin(la) * (i - 4) * 0.33, 1.62, E.z + Math.cos(la) * (i - 4) * 0.33, 0.3, 0.12, 0.3, 0, 0, 0, 0.2);
+  obstacles.push({ x:E.x + Math.sin(la) * 1, z:E.z + Math.cos(la) * 1, r:0.9 }, { x:E.x - Math.sin(la) * 1, z:E.z - Math.cos(la) * 1, r:0.9 }, { x:E.x, z:E.z, r:0.9 });
+  // medicine den: a cave in the hollow wall, herbs drying outside
+  const M = P.medicine;
+  put(blob(0.3, 7), t.rock, M.x - 1.0, 1.1, M.z - 0.5, 1.2, 1.4, 1.1, 0, 0.5, 0, 0.12);
+  put(blob(0.3, 8), t.rock2, M.x + 1.1, 1.0, M.z - 0.3, 1.1, 1.3, 1.0, 0, 1.2, 0, 0.12);
+  put(blob(0.2, 6), t.rock, M.x, 2.0, M.z - 0.6, 1.4, 0.6, 1.0, 0, 0, 0, 0.12);
+  put(blob(0.1, 9), 0x0b0a08, M.x, 0.55, M.z + 0.1, 0.55, 0.6, 0.2, 0, Math.atan2(-M.x, -M.z), 0, 0);
+  const herbs = [0x6d9b3a, 0x9bbf5a, 0xd6c45a, 0xb06aa8, 0x4f7f3a];
+  for (let i = 0; i < 12; i++){
+    const hx = M.x - 1.3 + i * 0.24, hz = M.z + 1.1 + (i % 2) * 0.2;
+    put(blob(0.4, i), herbs[i % 5], hx, 0.08, hz, 0.1, 0.09, 0.1, 0, 0, 0, 0.2);
+  }
+  put(GEO.disc, 0x6f8fa0, M.x + 1.4, 0.02, M.z + 1.4, 0.4, 0.02, 0.35, 0, 0, 0, 0.05);   // a little pool
+  obstacles.push({ x:M.x - 1.0, z:M.z - 0.5, r:1.1 }, { x:M.x + 1.1, z:M.z - 0.3, r:1.0 });
+  // fresh-kill pile
+  const F = P.freshkill;
+  for (let i = 0; i < 9; i++){
+    const a = r() * 6, d = r() * 0.3;
+    put(blob(0.2, i), i % 3 ? 0x6b5442 : 0x8a7560, F.x + Math.cos(a) * d, 0.06 + (i > 5 ? 0.1 : 0), F.z + Math.sin(a) * d, 0.07, 0.06, 0.13, 0, r() * 6, 0, 0.15);
+  }
+  obstacles.push({ x:F.x, z:F.z, r:0.38 });
+}
+
+function buildCampDetails(t, r){
+  // one old tree grows inside the camp, shading the clearing
+  tree(PLACES.campTree.x, PLACES.campTree.z, 1.0, t, r, t.tree === 'moor' ? 'oak' : t.tree);
+  // moss patches, stones and fallen leaves on the camp floor
+  for (let i = 0; i < 70; i++){
+    const a = r() * Math.PI * 2, d = 2 + r() * 6.8, x = Math.sin(a) * d, z = Math.cos(a) * d;
+    if (pathDist(x, z) < 0.8) continue;
+    const k = r();
+    if (k < 0.35) put(blob(0.3, i), t.leaf[1], x, 0.0, z, 0.3 + r() * 0.4, 0.05, 0.3 + r() * 0.4, 0, r() * 6, 0, 0.2);
+    else if (k < 0.65) put(blob(0.4, i), t.rock, x, 0.02, z, 0.08 + r() * 0.12, 0.06, 0.08 + r() * 0.12, 0, r() * 6, 0, 0.15);
+    else put(GEO.disc, pick(r, [0xb5762e, 0xcf9a3a, 0x8f5a2a, 0x9a8a3a]), x, 0.012, z, 0.04, 0.005, 0.025, 0, r() * 6, 0, 0.1);
+  }
+  if (t.reeds){
+    // CreekClan has a little pond in camp
+    put(GEO.disc, 0x7b9aa3, -2.6, 0.015, 1.9, 1.35, 0.02, 1.15, 0, 0, 0, 0.05);
+    for (let i = 0; i < 16; i++){ const a = i / 16 * 6.28; put(blob(0.3, i), t.rock, -2.6 + Math.cos(a) * 1.45, 0.05, 1.9 + Math.sin(a) * 1.25, 0.16, 0.1, 0.16); }
+    obstacles.push({ x:-2.6, z:1.9, r:1.4 });
+  }
+}
+
+/* ---------- trees ---------- */
+function tree(x, z, s, t, r, kind){
+  const y = heightAt(x, z) - 0.1, L = t.leaf;
+  if (kind === 'pine'){
+    const h = (7 + r() * 5) * s;
+    put(GEO.cyl, t.trunk, x, y + h * 0.5, z, 0.32 * s, h, 0.32 * s, 0, r() * 6, 0, 0.15);
+    const layers = 6;
+    for (let k = 0; k < layers; k++){
+      const f = k / layers, w = (2.4 - f * 1.9) * s;
+      put(blob(0.12, k), pick(r, L), x, y + h * (0.32 + f * 0.68), z, w, 1.3 * s, w, 0, r() * 6, 0, 0.18);
+      put(GEO.cone, pick(r, L), x, y + h * (0.32 + f * 0.68) + 0.7 * s, z, w * 0.85, 1.6 * s, w * 0.85, 0, r() * 6, 0, 0.18);
+    }
+  } else if (kind === 'willow'){
+    const h = (4.5 + r() * 2) * s;
+    put(GEO.cyl, t.trunk, x, y + h * 0.5, z, 0.45 * s, h, 0.45 * s, (r() - 0.5) * 0.15, 0, (r() - 0.5) * 0.15, 0.15);
+    put(blob(0.25, 2), L[0], x, y + h + 0.4, z, 3.0 * s, 1.6 * s, 3.0 * s, 0, 0, 0, 0.18);
+    for (let k = 0; k < 16; k++){
+      const a = k / 16 * Math.PI * 2, d = (2.2 + r() * 0.8) * s;
+      put(blob(0.3, k), pick(r, L), x + Math.cos(a) * d, y + h - 1.0 * s, z + Math.sin(a) * d, 0.45 * s, 2.0 * s, 0.45 * s, 0, 0, 0, 0.2);
+    }
+  } else {
+    // a broad leafy tree: trunk, root flares, branches and a cloud of leaf clumps
+    const h = (5 + r() * 3) * s, lean = (r() - 0.5) * 0.12;
+    put(GEO.cyl, t.trunk, x, y + h * 0.5, z, 0.42 * s, h, 0.42 * s, lean, r() * 6, lean, 0.15);
+    for (let k = 0; k < 4; k++){
+      const a = k * 1.57 + r();
+      put(GEO.cone, t.trunk, x + Math.cos(a) * 0.35 * s, y + 0.25 * s, z + Math.sin(a) * 0.35 * s, 0.22 * s, 0.9 * s, 0.22 * s, Math.sin(a) * 0.8, 0, -Math.cos(a) * 0.8, 0.15);
+    }
+    for (let k = 0; k < 3; k++){
+      const a = r() * Math.PI * 2;
+      put(GEO.cyl, t.trunk, x + Math.cos(a) * 0.9 * s, y + h * 0.82, z + Math.sin(a) * 0.9 * s, 0.13 * s, 2.4 * s, 0.13 * s, Math.sin(a) * 0.9, 0, -Math.cos(a) * 0.9, 0.15);
+    }
+    const n = 7 + Math.floor(r() * 4);
+    for (let k = 0; k < n; k++){
+      const a = r() * Math.PI * 2, d = r() * 2.0 * s, cs = (1.2 + r() * 1.0) * s;
+      put(blob(0.3, k), pick(r, L), x + Math.cos(a) * d, y + h + (r() - 0.2) * 1.6 * s, z + Math.sin(a) * d, cs, cs * 0.8, cs, 0, r() * 6, 0, 0.22);
+    }
+  }
+  obstacles.push({ x, z, r:(kind === 'willow' ? 0.5 : 0.45) * s });
+}
+
+function bush(x, z, s, t, r){
+  const y = heightAt(x, z);
+  for (let k = 0; k < 4; k++) put(blob(0.35, k), pick(r, t.leaf), x + (r() - 0.5) * s, y + s * 0.35, z + (r() - 0.5) * s, s * 0.6, s * 0.5, s * 0.6, 0, r() * 6, 0, 0.2);
+  if (t.heather || t.tree === 'moor') for (let k = 0; k < 8; k++) put(GEO.ico, pick(r, t.flower), x + (r() - 0.5) * s * 1.2, y + s * 0.65, z + (r() - 0.5) * s * 1.2, 0.05, 0.05, 0.05);
+}
+function fern(x, z, s, t, r){
+  const y = heightAt(x, z);
+  for (let k = 0; k < 7; k++){
+    const a = k / 7 * Math.PI * 2 + r();
+    put(GEO.frond, pick(r, t.leaf), x, y, z, s * 1.6, s * 0.9, s * 1.6, Math.cos(a) * 1.0, 0, -Math.sin(a) * 1.0, 0.15);
+  }
+}
+
+function okSpot(x, z, gap=2.6){
+  const r = Math.hypot(x, z);
+  if (r < RIM_R + 1.5 || r > WORLD_R + 8) return false;
+  if (pathDist(x, z) < gap) return false;
+  if (Math.hypot(x - TRAIN.x, z - TRAIN.z) < 9.5) return false;
+  if (Math.abs(x - streamAt(z)) < 2.8) return false;
+  return true;
+}
+
+function buildTerritory(t, r){
+  // trees, kept off the path, out of the training hollow and away from the stream
+  let placed = 0;
+  for (let i = 0; i < 900 && placed < t.trees; i++){
+    const a = r() * Math.PI * 2, d = RIM_R + 2.5 + Math.sqrt(r()) * (WORLD_R - 6);
+    const x = Math.sin(a) * d, z = Math.cos(a) * d;
+    if (!okSpot(x, z, 3)) continue;
+    if (obstacles.some(o => Math.hypot(o.x - x, o.z - z) < 3.2)) continue;
+    const kind = t.tree === 'moor' ? (r() < 0.5 ? 'pine' : 'oak') : (t.tree === 'oak' && r() < 0.15 ? 'pine' : t.tree);
+    tree(x, z, 0.85 + r() * 0.45, t, r, kind);
+    placed++;
+  }
+  // a wall of big trees all round the edge so the world doesn't just stop
+  for (let i = 0; i < 70; i++){
+    const a = i / 70 * Math.PI * 2, d = WORLD_R + 3 + r() * 5;
+    tree(Math.sin(a) * d, Math.cos(a) * d, 1.2 + r() * 0.4, t, r, t.tree === 'moor' ? 'pine' : t.tree);
+  }
+  // bushes, ferns, logs, rocks, mushrooms
+  for (let i = 0; i < 900; i++){
+    const a = r() * Math.PI * 2, d = RIM_R + 1.2 + Math.sqrt(r()) * (WORLD_R - 2);
+    const x = Math.sin(a) * d, z = Math.cos(a) * d;
+    if (!okSpot(x, z, 1.4)) continue;
+    const k = r();
+    if (k < 0.25) bush(x, z, 0.6 + r() * 0.8, t, r);
+    else if (k < 0.55 && t.tree !== 'moor') fern(x, z, 0.5 + r() * 0.5, t, r);
+    else if (k < 0.7) put(blob(0.35, i), r() < 0.5 ? t.rock : t.rock2, x, heightAt(x, z), z, 0.2 + r() * 0.5, 0.15 + r() * 0.3, 0.2 + r() * 0.5, 0, r() * 6, 0, 0.15);
+    else if (k < 0.78){
+      const y = heightAt(x, z);
+      put(GEO.cyl, 0xe8dcc8, x, y + 0.04, z, 0.02, 0.08, 0.02);
+      put(blob(0.1, 1), pick(r, [0xb8432f, 0xc79a5a, 0xe8dcc8]), x, y + 0.09, z, 0.06, 0.035, 0.06, 0, 0, 0, 0.1);
+    } else if (k < 0.8){
+      const y = heightAt(x, z), ang = r() * 6, len = 2.5 + r() * 2.5;
+      put(GEO.disc, t.trunk, x, y + 0.25, z, 0.3, len, 0.3, Math.PI / 2, ang, 0, 0.18);
+      obstacles.push({ x, z, r:0.4 });
+    }
+  }
+  // stepping stones across the stream, where the path would cross it
+  for (let i = 0; i < 5; i++){
+    const z = -2 + i * 0.55, x = streamAt(z) - 1.1 + i * 0.55;
+    put(blob(0.25, i), t.rock, x, heightAt(x, z) + 0.12, z, 0.32, 0.18, 0.3, 0, i, 0, 0.1);
+  }
+  if (t.reeds) for (let i = 0; i < 120; i++){
+    const z = -40 + r() * 80, x = streamAt(z) + (r() < 0.5 ? -1 : 1) * (1.1 + r() * 0.6);
+    put(GEO.frond, pick(r, t.leaf), x, heightAt(x, z), z, 0.6, 1.3 + r(), 0.6, (r() - 0.5) * 0.2, 0, (r() - 0.5) * 0.2, 0.1);
+  }
+}
+
+/* ---------- the stream: a ribbon of water following its curve ---------- */
+function buildWater(t){
+  const pts = [], w = 1.35, seg = 90;
+  for (let i = 0; i <= seg; i++){
+    const z = -WORLD_R - 8 + i / seg * (WORLD_R * 2 + 16), x = streamAt(z);
+    const y = PLATEAU - 0.55 + (fbm(x * 0.05, z * 0.05) - 0.5) * 2.4;
+    pts.push(x - w, y, z, x + w, y, z);
+  }
+  const idx = [];
+  for (let i = 0; i < seg; i++){ const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+  g.setIndex(idx); g.computeVertexNormals();
+  const water = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color:0x4f8aa0, roughness:0.08, metalness:0.2, transparent:true, opacity:0.82 }));
+  water.receiveShadow = true;
+  world.add(water);
+}
+
+/* Grass: clumps of thin, curved blades. Each clump is drawn with an
+   "instanced mesh", which tells the graphics card "draw this clump
+   here, here, here..." thousands of times in one go. A small shader
+   makes every blade darker at the root and lighter at the tip, and
+   sways it in the wind, more at the top than the bottom. */
+function grassClump(r, blades){
+  const parts = [];
+  for (let k = 0; k < blades; k++){
+    const h = 0.17 + r() * 0.17, w = 0.012 + r() * 0.008, lean = 0.25 + r() * 0.6, segs = 3;
+    const pos = [], idx = [], nor = [];
+    for (let i = 0; i <= segs; i++){
+      const t = i / segs, y = t * h, z = lean * t * t * h, ww = w * (1 - t * 0.94);
+      pos.push(-ww, y, z, ww, y, z);
+      nor.push(0, 1, 0, 0, 1, 0);       // pointing up, so blades are lit softly like the ground under them
+    }
+    for (let i = 0; i < segs; i++){ const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.setIndex(idx);
+    g.rotateY(r() * Math.PI * 2);
+    { const a = r() * 6.283, d = Math.sqrt(r()) * 0.16; g.translate(Math.cos(a) * d, 0, Math.sin(a) * d); }
+    parts.push(g);
+  }
+  return mergeGeometries(parts);
+}
+function grassMaterial(){
+  const m = new THREE.MeshStandardMaterial({ color:0xffffff, roughness:0.95, side:THREE.DoubleSide });
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uWind = windU;
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform float uWind; varying float vH;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vH = clamp(position.y / 0.32, 0.0, 1.0);
+        vec4 ip = instanceMatrix[3];
+        float sway = sin(uWind * 1.6 + ip.x * 0.45 + ip.z * 0.3) * 0.6 + sin(uWind * 3.3 + ip.x * 1.9 + ip.z) * 0.25;
+        transformed.x += sway * 0.05 * vH * vH;
+        transformed.z += sway * 0.03 * vH * vH;`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vH;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= mix(0.42, 1.18, vH);')
+      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(mat3(viewMatrix) * vec3(0.0, 1.0, 0.0));');   // both sides of a blade catch the light
+  };
+  return m;
+}
+function buildGrass(t, r){
+  const spots = [];
+  const add = (x, z, tall) => { if (inWater(x, z)) return; spots.push([x, heightAt(x, z), z, tall]); };
+  for (let i = 0; i < 3200; i++){                                     // camp floor, thinner where cats walk
+    const a = r() * Math.PI * 2, d = 2.2 + Math.sqrt(r()) * (FLOOR_R - 1.4);
+    const x = Math.sin(a) * d, z = Math.cos(a) * d;
+    if (pathDist(x, z) < 1 || obstacles.some(o => Math.hypot(o.x - x, o.z - z) < o.r * 0.9)) continue;
+    if (r() > sstep(2.5, 7, d)) continue;                            // the middle of camp is trodden bare
+    add(x, z, 0.6 + r() * 0.6);
+  }
+  for (let i = 0; i < 17000; i++){                                    // the territory
+    const a = r() * Math.PI * 2, d = RIM_R + Math.sqrt(r()) * (WORLD_R - 2);
+    const x = Math.sin(a) * d, z = Math.cos(a) * d;
+    if (pathDist(x, z) < 0.9 || Math.hypot(x - TRAIN.x, z - TRAIN.z) < 4.2) continue;
+    if (fbm(x * 0.12, z * 0.12) < 0.24) continue;                    // leave natural bare patches
+    add(x, z, 0.6 + r() * 0.65);
+  }
+  const tallSpots = [];
+  for (const gp of GRASS_PATCHES) for (let i = 0; i < 110; i++){       // tall hunting grass
+    const a = r() * Math.PI * 2, d = Math.sqrt(r()) * 1.4;
+    const x = gp.x + Math.sin(a) * d, z = gp.z + Math.cos(a) * d;
+    tallSpots.push([x, heightAt(x, z), z, 1.9 + r() * 1.2]);
+  }
+  const mat = grassMaterial();
+  const o = new THREE.Object3D(), c = new THREE.Color();
+  const g1 = new THREE.Color(t.grass).offsetHSL(0, 0.04, 0.05), g2 = new THREE.Color(t.grass2).offsetHSL(0, 0.02, 0.07), dry = new THREE.Color(0xb7a56a);
+  const make = (list, blades) => {
+    const im = new THREE.InstancedMesh(grassClump(r, blades), mat, list.length);
+    list.forEach((s, i) => {
+      o.position.set(s[0], s[1] - 0.01, s[2]);
+      o.rotation.set((r() - 0.5) * 0.2, r() * 6.28, (r() - 0.5) * 0.2);
+      const w = 0.8 + r() * 0.5;
+      o.scale.set(w, s[3], w);
+      o.updateMatrix(); im.setMatrixAt(i, o.matrix);
+      c.copy(g1).lerp(g2, fbm(s[0] * 0.2, s[2] * 0.2) * 1.4).lerp(dry, r() < 0.12 ? 0.5 : 0).offsetHSL((r() - 0.5) * 0.02, 0, (r() - 0.5) * 0.06);
+      im.setColorAt(i, c);
+    });
+    im.receiveShadow = true;
+    world.add(im);
+    return im;
+  };
+  grassMesh = make(spots, 10);
+  make(tallSpots, 12);
+  // little flowers
+  const fl = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.024, 0), new THREE.MeshStandardMaterial({ roughness:0.8 }), 900);
+  for (let i = 0; i < 900; i++){
+    const a = r() * Math.PI * 2, d = 3 + Math.sqrt(r()) * (WORLD_R - 3);
+    const x = Math.sin(a) * d, z = Math.cos(a) * d;
+    o.position.set(x, heightAt(x, z) + 0.13 + r() * 0.06, z); o.rotation.set(0, 0, 0); o.scale.setScalar(0.7 + r() * 0.8);
+    o.updateMatrix(); fl.setMatrixAt(i, o.matrix); fl.setColorAt(i, c.setHex(pick(r, t.flower)));
+  }
+  world.add(fl);
+}
+
+/* Floating seeds and pollen drifting in the sunlight, around wherever you are. */
+let motes = null;
+function buildMotes(){
+  const n = 160, p = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++){ p[i * 3] = (Math.random() - 0.5) * 16; p[i * 3 + 1] = Math.random() * 3; p[i * 3 + 2] = (Math.random() - 0.5) * 16; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  motes = new THREE.Points(g, new THREE.PointsMaterial({ color:0xfff3c8, size:0.025, transparent:true, opacity:0.8, depthWrite:false }));
+  world.add(motes);
+}
+
+/* ---------- the training hollow, the stump and the plushes ---------- */
+let plushCat = null, plushMouse = null;
+const STUMP = { x:TRAIN.x, z:TRAIN.z - 0.4 };
+function buildTraining(t){
+  const y = heightAt(STUMP.x, STUMP.z);
+  const g = new THREE.Group(); g.position.set(STUMP.x, y, STUMP.z); world.add(g);
+  const stump = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.38, 0.34, 16), new THREE.MeshStandardMaterial({ color:0x7a5a3a, roughness:0.95 }));
+  stump.position.y = 0.17; stump.castShadow = stump.receiveShadow = true; g.add(stump);
+  const top = new THREE.Mesh(new THREE.CircleGeometry(0.3, 24), new THREE.MeshStandardMaterial({ color:0xc9a36e, roughness:0.9 }));
+  top.rotation.x = -Math.PI / 2; top.position.y = 0.341; g.add(top);
+  for (let k = 0; k < 4; k++){
+    const a = k * 1.6 + 0.3, root = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.26, 6), stump.material);
+    root.position.set(Math.cos(a) * 0.36, 0.04, Math.sin(a) * 0.36); root.rotation.set(Math.sin(a) * 1.35, 0, -Math.cos(a) * 1.35); g.add(root);
+  }
+  obstacles.push({ x:STUMP.x, z:STUMP.z, r:0.35 });
+  plushCat = makeCatPlush();
+  plushCat.position.set(STUMP.x, y + 0.34, STUMP.z);
+  world.add(plushCat);
+  plushMouse = makeMousePlush();
+  plushMouse.position.set(STUMP.x + 0.6, heightAt(STUMP.x + 0.6, STUMP.z + 0.2), STUMP.z + 0.2);
+  world.add(plushMouse);
+  dressPlushes();
+  plushCat.visible = plushMouse.visible = !!save.metMentor;
+}
+
+const mat = (color, extra) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness:0.92, metalness:0 }, extra));
+function mesh(geo, m, x=0, y=0, z=0, parent){
+  const o = new THREE.Mesh(geo, m);
+  o.position.set(x, y, z); o.castShadow = true; o.receiveShadow = true;
+  parent.add(o);
+  return o;
+}
+/* A stuffed practice cat: soft round shapes, stitched button eyes. The
+   whole toy sits inside a "pivot" group at its base so it can wobble
+   like a punching bag when you swat it. */
+function makeCatPlush(){
+  const pivot = new THREE.Group();
+  const fur = mat(0xc9b08a), fur2 = mat(0xe8dcc4), dark = mat(0x2a2018, { roughness:0.5 });
+  mesh(new THREE.SphereGeometry(0.16, 16, 12), fur, 0, 0.17, 0, pivot).scale.set(1, 1.1, 0.9);
+  mesh(new THREE.SphereGeometry(0.1, 14, 10), fur2, 0, 0.15, 0.09, pivot).scale.set(1, 1.2, 0.6);
+  mesh(new THREE.SphereGeometry(0.13, 16, 12), fur, 0, 0.39, 0.02, pivot).scale.set(1.1, 0.95, 1);
+  for (const s of [-1, 1]){
+    mesh(new THREE.ConeGeometry(0.05, 0.09, 8), fur, s * 0.08, 0.5, 0.01, pivot).rotation.z = -s * 0.35;
+    mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.012, 12), dark, s * 0.05, 0.41, 0.135, pivot).rotation.x = Math.PI / 2;
+    mesh(new THREE.SphereGeometry(0.045, 10, 8), fur2, s * 0.06, 0.03, 0.1, pivot);
+  }
+  mesh(new THREE.SphereGeometry(0.02, 8, 6), mat(0xd48a8a), 0, 0.37, 0.15, pivot);
+  mesh(new THREE.TorusGeometry(0.17, 0.006, 4, 24, Math.PI), dark, 0, 0.17, 0, pivot).rotation.y = Math.PI / 2;
+  mesh(new THREE.CapsuleGeometry(0.03, 0.2, 4, 8), fur, 0, 0.18, -0.17, pivot).rotation.x = 0.9;
+  pivot.userData = { ax:0, az:0, vx:0, vz:0, lunge:0 };
+  return pivot;
+}
+function makeMousePlush(){
+  const g = new THREE.Group(), m = mat(0x8d8780), pink = mat(0xe2a3a8);
+  mesh(new THREE.SphereGeometry(0.07, 14, 10), m, 0, 0.06, 0, g).scale.set(0.8, 0.75, 1.3);
+  for (const s of [-1, 1]){
+    mesh(new THREE.SphereGeometry(0.03, 10, 8), pink, s * 0.035, 0.11, 0.05, g).scale.z = 0.4;
+    mesh(new THREE.SphereGeometry(0.008, 6, 4), mat(0x111111), s * 0.022, 0.08, 0.085, g);
+  }
+  mesh(new THREE.SphereGeometry(0.012, 6, 4), pink, 0, 0.06, 0.1, g);
+  mesh(new THREE.TorusGeometry(0.07, 0.007, 4, 16, Math.PI * 1.2), pink, 0, 0.03, -0.14, g).rotation.set(Math.PI / 2, 0, 0);
+  g.userData = { patch:0 };
+  return g;
+}
+
+/* The real plushes are modelled in Blender (tools/build_clan_plushes.py)
+   and packed inside this page. Until they've loaded, or if they can't
+   load, the simple shapes above stand in for them. */
+let plushModels = null;
+function loadPlushes(){
+  const loader = new GLTFLoader();
+  const done = g => {
+    plushModels = {};
+    // a toy with several colours arrives as a group of meshes, one per colour
+    g.scene.traverse(o => {
+      if (o.isMesh) o.castShadow = o.receiveShadow = true;
+      if (o.name === 'CatPlush' || o.name === 'MousePlush') plushModels[o.name] = o;
+    });
+    dressPlushes();
+  };
+  if (window.__PLUSH_B64){
+    const bin = atob(window.__PLUSH_B64), bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    loader.parse(bytes.buffer, '', done, e => console.warn('plushes', e));
+  } else loader.load('models/clanPlushes.glb', done, undefined, e => console.warn('plushes', e));
+}
+function dressPlushes(){
+  if (!plushModels || !plushCat) return;
+  for (const [holder, name] of [[plushCat, 'CatPlush'], [plushMouse, 'MousePlush']]){
+    const src = plushModels[name]; if (!src) continue;
+    holder.clear();
+    const m = src.clone();
+    m.position.set(0, 0, 0); m.rotation.set(0, 0, 0);
+    holder.add(m);
+  }
+}
+
+/* =====================================================================
+   THE CATS
+   Every cat uses one cat model made in Blender (tools/build_clan_cat.py):
+   a soft body on a skeleton of bones, with its own animations: Idle,
+   Walk, Run, Sit, Lie, Sleep, Groom and Meow. The model is loaded once,
+   then copied for each cat. SkeletonUtils.clone copies the bones too;
+   a plain copy would make every cat share one skeleton.
+
+   The fur colours are painted by a shader (a little program on the
+   graphics card). It uses each point's resting position on the model,
+   so stripes, socks and patches stay stuck to the fur while it moves.
+   ===================================================================== */
+const FUR_HEAD = `
+uniform vec3 uBase, uDark, uPatch, uWhiteC, uHeadC, uTailB;
+uniform float uTabby, uWhite, uPatchAmt, uPoint, uSeed;
+varying vec3 vCatP; varying vec3 vCatN; varying float vPart;
+float fh(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float fn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(fh(i), fh(i + vec3(1,0,0)), f.x), mix(fh(i + vec3(0,1,0)), fh(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(fh(i + vec3(0,0,1)), fh(i + vec3(1,0,1)), f.x), mix(fh(i + vec3(0,1,1)), fh(i + vec3(1,1,1)), f.x), f.y), f.z); }
+`;
+const FUR_BODY = `
+{
+  vec3 p = vCatP; vec3 n = normalize(vCatN); float part = vPart;
+  float nz = fn(p * 32.0 + uSeed);
+  float grain = fn(p * 160.0 + uSeed);
+  vec3 col = uBase * mix(1.1, 0.86, smoothstep(-0.3, 0.9, n.y));          // a little darker along the back
+  // tabby stripes, following the shape of each body part
+  float s = part < 0.5 ? p.z * 150.0 + abs(p.x) * 40.0
+          : part < 1.5 ? (p.y - uHeadC.y) * 230.0 + abs(p.x) * 110.0
+          : part < 2.5 ? p.y * 170.0
+          : length(p - uTailB) * 120.0;
+  float st = smoothstep(0.42, 0.8, sin(s + nz * 5.0) * 0.5 + 0.5) * uTabby;
+  if (part > 0.5 && part < 1.5) st *= smoothstep(uHeadC.z + 0.045, uHeadC.z + 0.01, p.z);   // a clean muzzle
+  col = mix(col, uDark, st * smoothstep(-0.75, 0.0, n.y));
+  // tortoiseshell / calico patches
+  col = mix(col, uPatch, smoothstep(0.5, 0.57, fn(p * 13.0 + uSeed * 3.1)) * uPatchAmt);
+  // colour points: darker face, ears, legs and tail
+  float pt = part > 2.5 ? 1.0 : part > 1.5 ? smoothstep(0.17, 0.05, p.y)
+           : part > 0.5 ? clamp(smoothstep(uHeadC.z + 0.0, uHeadC.z + 0.06, p.z) + smoothstep(uHeadC.y + 0.035, uHeadC.y + 0.07, p.y), 0.0, 1.0) : 0.0;
+  col = mix(col, uDark, pt * uPoint);
+  // white: belly and chest, socks, muzzle and chin
+  float wf = part < 0.5 ? -n.y + max(0.0, n.z) * step(0.1, p.z) * 0.8
+           : part < 1.5 ? (p.z - uHeadC.z - 0.035) * 26.0 + (uHeadC.y - 0.02 - p.y) * 24.0
+           : part < 2.5 ? (0.085 - p.y) * 12.0
+           : (length(p - uTailB) - 0.3) * 8.0 - 1.2;
+  float th = 1.0 - uWhite * 1.55;
+  col = mix(col, uWhiteC, smoothstep(th, th + 0.12, wf + (nz - 0.5) * 0.35));
+  col *= 0.9 + grain * 0.2;                                                  // fine fur grain
+  diffuseColor.rgb *= col;
+}
+`;
+function furMaterial(u){
+  const m = new THREE.MeshStandardMaterial({ color:0xffffff, roughness:0.86, metalness:0 });
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, u);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float catPart; varying vec3 vCatP; varying vec3 vCatN; varying float vPart;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCatP = position; vCatN = normal; vPart = catPart;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\n' + FUR_HEAD)
+      .replace('#include <color_fragment>', '#include <color_fragment>\n' + FUR_BODY);
+  };
+  m.customProgramCacheKey = () => 'clanpaws-fur-skinned';
+  return m;
+}
+
+/* Loading the Blender cat. The finished page carries it inside itself
+   (window.__CAT_B64); while developing, it comes from models/. */
+let catGLTF = null;
+const gltfLoader = new GLTFLoader();
+function loadCatModel(){
+  return new Promise((ok, fail) => {
+    const done = g => { prepCatModel(g); catGLTF = g; ok(g); };
+    if (window.__CAT_B64){
+      const bin = atob(window.__CAT_B64), bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      gltfLoader.parse(bytes.buffer, '', done, fail);
+    } else gltfLoader.load('models/clanCat.glb', done, undefined, fail);
+  });
+}
+/* Tell the fur shader which body part every point belongs to (body,
+   head, leg or tail), by looking at which bone moves it the most. */
+function prepCatModel(g){
+  g.scene.traverse(o => {
+    if (!o.isSkinnedMesh || o.material.name !== 'Fur') return;
+    const names = o.skeleton.bones.map(b => b.name.toLowerCase());
+    const si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight;
+    const part = new Float32Array(si.count);
+    for (let i = 0; i < si.count; i++){
+      let best = 0, bw = -1;
+      for (let k = 0; k < 4; k++){ const w = sw.getComponent(i, k); if (w > bw){ bw = w; best = si.getComponent(i, k); } }
+      const n = names[best] || '';
+      part[i] = /^(head|jaw|ear|eye)/.test(n) ? 1 : /^(arm|forearm|hand|thigh|shin|foot)/.test(n) ? 2 : /^tail/.test(n) ? 3 : 0;
+    }
+    o.geometry.setAttribute('catPart', new THREE.BufferAttribute(part, 1));
+  });
+  // the game sizes kits' heads and blinks eyes itself, so drop any scale keys
+  for (const clip of g.animations) clip.tracks = clip.tracks.filter(t => !t.name.endsWith('.scale'));
+}
+
+const HEAD_C = new THREE.Vector3(0, 0.385, 0.248), TAIL_B = new THREE.Vector3(0, 0.245, -0.15);
+/* Build one cat from the model. "look" is its coat; "kit" gives a
+   baby-sized big head. */
+function buildCat(look, opts={}){
+  const root = new THREE.Group();
+  const model = cloneSkinned(catGLTF.scene);
+  root.add(model);
+  const u = {
+    uBase:{ value:new THREE.Color(look.base) }, uDark:{ value:new THREE.Color(look.dark) }, uPatch:{ value:new THREE.Color(look.patch) },
+    uWhiteC:{ value:new THREE.Color(look.white) }, uTabby:{ value:look.stripe }, uWhite:{ value:look.whiteAmt },
+    uPatchAmt:{ value:look.patchAmt }, uPoint:{ value:look.point }, uSeed:{ value:look.seed },
+    uHeadC:{ value:HEAD_C }, uTailB:{ value:TAIL_B },
+  };
+  const fur = furMaterial(u);
+  const iris = new THREE.MeshStandardMaterial({ color:look.eye, roughness:0.25, emissive:look.eye, emissiveIntensity:0.25 });
+  const pink = new THREE.MeshStandardMaterial({ color:look.nose, roughness:0.6 });
+  const bones = {};
+  model.traverse(o => {
+    if (o.isBone) bones[o.name.toLowerCase().replace(/[^a-z0-9]/g, '')] = o;
+    if (o.isMesh){
+      o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
+      const n = o.material.name;
+      if (n === 'Fur') o.material = fur;
+      else if (n === 'Iris') o.material = iris;
+      else if (n === 'Pink') o.material = pink;
+    }
+  });
+  const mixer = new THREE.AnimationMixer(model);
+  const actions = {};
+  for (const clip of catGLTF.animations) actions[clip.name] = mixer.clipAction(clip);
+  return { root, model, mixer, actions, playing:'', kit:!!opts.kit,
+           bones:{ head:bones.head, neck:bones.neck, eyes:[bones.eyel, bones.eyer].filter(Boolean) },
+           pose:'stand', move:0, run:false, t:Math.random() * 10, blink:2 + Math.random() * 3,
+           look:0, lookCur:0, lookT:0, meowT:0 };
+}
+
+function playCat(c, name, fade=0.3){
+  if (c.playing === name || !c.actions[name]) return;
+  c.actions[c.playing]?.fadeOut(fade);
+  c.actions[name].reset().fadeIn(fade).play();
+  c.playing = name;
+}
+
+/* Turn a bone around the world's "up" direction, on top of whatever
+   the animation is doing. Used to make cats look at you. */
+const _tq = new THREE.Quaternion(), _tq2 = new THREE.Quaternion(), _ax = new THREE.Vector3();
+function turnBone(bone, angle){
+  if (!bone || Math.abs(angle) < 1e-4) return;
+  bone.parent.getWorldQuaternion(_tq).invert();
+  _ax.set(0, 1, 0).applyQuaternion(_tq);
+  bone.quaternion.premultiply(_tq2.setFromAxisAngle(_ax, angle));
+}
+
+const POSE_ANIM = { stand:'Idle', sit:'Sit', lie:'Lie', sleep:'Sleep', groom:'Groom' };
+function animateCat(c, dt){
+  c.t += dt;
+  c.meowT = Math.max(0, c.meowT - dt);
+  let want;
+  if (c.move > 0.05) want = c.run ? 'Run' : 'Walk';
+  else if (c.meowT > 0 && c.pose !== 'sleep') want = 'Meow';
+  else want = POSE_ANIM[c.pose] || 'Idle';
+  playCat(c, want);
+  if (c.actions.Walk) c.actions.Walk.timeScale = Math.max(0.6, c.move * 1.15);
+  // Take away last frame's look-turn first. The animation system only
+  // rewrites a bone when its angle changes, so in still poses (sitting,
+  // lying) the turn would otherwise pile up and the head would spin round.
+  const nb = c.bones.neck, hb = c.bones.head;
+  if (c.baseNeck){ nb.quaternion.copy(c.baseNeck); hb.quaternion.copy(c.baseHead); }
+  c.mixer.update(dt);
+  if (nb && hb){ (c.baseNeck ??= new THREE.Quaternion()).copy(nb.quaternion); (c.baseHead ??= new THREE.Quaternion()).copy(hb.quaternion); }
+  // look around now and then, or at you when you're close
+  c.lookT -= dt;
+  if (c.lookT <= 0){ c.lookT = 2 + Math.random() * 4; c.look = c.move > 0.05 || c.pose === 'sleep' ? 0 : (Math.random() - 0.5) * 1.0; }
+  c.lookCur += ((c.forceLook ?? c.look) - c.lookCur) * Math.min(1, dt * 3);
+  turnBone(c.bones.neck, c.lookCur * 0.4);
+  turnBone(c.bones.head, c.lookCur * 0.6);
+  if (c.kit && c.bones.head) c.bones.head.scale.setScalar(1.35);
+  // blinking, and closed eyes when asleep
+  c.blink -= dt;
+  let open = c.pose === 'sleep' ? 0.08 : 1;
+  if (c.blink < 0.12) open = 0.08;
+  if (c.blink <= 0) c.blink = 2.5 + Math.random() * 4;
+  for (const e of c.bones.eyes) e.scale.set(1, 1, 1)[EYE_SQUASH] = open;
+}
+const EYE_SQUASH = 'x';   // which of the eye bone's own axes points up the face
+
+/* Name tags: text drawn on a small canvas and shown as a "sprite", a
+   flat picture that always turns to face you. */
+function nameTag(text, sub){
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 160;
+  const x = cv.getContext('2d');
+  x.fillStyle = 'rgba(20,26,16,.72)'; x.beginPath(); x.roundRect(16, 18, 480, 124, 60); x.fill();
+  x.textAlign = 'center'; x.fillStyle = '#fff6df'; x.font = '700 58px Fredoka, sans-serif'; x.fillText(text, 256, 82);
+  x.fillStyle = '#ffc861'; x.font = '800 32px Nunito, sans-serif'; x.fillText(sub, 256, 124);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map:tex, depthWrite:false, transparent:true, fog:false }));
+  s.scale.set(0.5, 0.155, 1);
+  return s;
+}
+
+/* ---------- making up a whole clan ---------- */
+const ROLES = {
+  leader:    { label:'Leader',       size:1.08 },
+  deputy:    { label:'Deputy',       size:1.04 },
+  medicine:  { label:'Medicine cat', size:0.96 },
+  mentor:    { label:'Your mentor',  size:1.02 },
+  warrior:   { label:'Warrior',      size:1.0 },
+  apprentice:{ label:'Apprentice',   size:0.8 },
+  queen:     { label:'Queen',        size:1.0 },
+  kit:       { label:'Kit',          size:0.5 },
+  elder:     { label:'Elder',        size:0.97 },
+};
+const ROSTER = ['leader','deputy','medicine','mentor','warrior','warrior','warrior','warrior','warrior',
+  'apprentice','apprentice','queen','kit','kit','elder','elder'];
+const HOME = {
+  leader:    () => ({ x:0.3, z:-7.6, y:2.5, rest:'sit', stay:true }),
+  deputy:    () => ({ x:1.9, z:-4.7, rest:'sit' }),
+  medicine:  () => ({ x:-4.0, z:-6.2, rest:'groom', stay:true }),
+  mentor:    () => ({ x:TRAIN.x + 1.2, z:TRAIN.z - 1.0, rest:'sit', stay:true, out:true }),
+  warrior:   i  => [{ x:-4.0, z:-2.2 }, { x:-4.3, z:-4.8 }, { x:2.8, z:0.2 }, { x:0.8, z:-2.0 }, { x:-1.9, z:1.2 }][i % 5],
+  apprentice:i  => [{ x:4.6, z:-2.4 }, { x:4.3, z:-4.3 }][i % 2],
+  queen:     () => ({ x:4.4, z:2.7, rest:'lie', stay:true }),
+  kit:       i  => [{ x:3.9, z:1.8 }, { x:4.5, z:1.1 }][i % 2],
+  elder:     i  => [{ x:-4.6, z:2.6, rest:'sleep', stay:true }, { x:-4.9, z:4.8, rest:'lie', stay:true }][i % 2],
+};
+const WANDER = [ {x:0,z:0}, {x:-2,z:-2}, {x:2.5,z:-2.5}, {x:-3,z:2.5}, {x:3,z:2}, {x:0,z:-4.2}, {x:-4,z:-1},
+  {x:4,z:-1}, {x:1,z:2.8}, {x:-1.5,z:-5.0}, {x:2.6,z:0.2}, {x:0.5,z:5.0} ];
+
+function makeName(r, role, used){
+  for (let tries = 0; tries < 40; tries++){
+    const pre = pick(r, PRE);
+    const name = role === 'leader' ? pre + 'star' : role === 'kit' ? pre + 'kit' : role === 'apprentice' ? pre + 'paw' : pre + pick(r, SUF);
+    if (!used.has(pre)){ used.add(pre); return name; }
+  }
+  return pick(r, PRE) + 'fur';
+}
+
+let cats = [];
+let mentor = null;
+function spawnClan(){
+  if (!catGLTF || !world) return;
+  for (const c of cats) world?.remove(c.root);
+  cats = [];
+  const r = rng(save.catSeed ^ hashStr(clan.id));
+  const used = new Set([save.me.pre]);
+  const counts = {};
+  for (const role of ROSTER){
+    const i = counts[role] = (counts[role] ?? -1) + 1;
+    const look = makeLook(r);
+    const info = ROLES[role];
+    const size = info.size * (0.95 + r() * 0.1);
+    const cat = buildCat(look, { kit:role === 'kit' });
+    cat.root.scale.setScalar(size);
+    const home = Object.assign({ y:0, rest:r() < 0.5 ? 'sit' : 'stand' }, HOME[role](i));
+    Object.assign(cat, {
+      name:makeName(r, role, used), role, size, home, lookData:look,
+      x:home.x, z:home.z, y:home.y || heightAt(home.x, home.z), angle:r() * 6, vis:0,
+      goal:null, wait:2 + r() * 8, talkLock:0, tag:null, lines:null, said:0,
+    });
+    cat.vis = cat.angle;
+    cat.pose = home.rest;
+    cat.tag = nameTag(cat.name, info.label);
+    cat.tag.position.y = (role === 'kit' ? 0.85 : 0.6);
+    cat.tag.visible = false;
+    cat.root.add(cat.tag);
+    world.add(cat.root);
+    cats.push(cat);
+  }
+  mentor = cats.find(c => c.role === 'mentor');
+  for (const c of cats) c.lines = linesFor(c);
+}
+
+/* What each cat says. Your name, the clan and friends' names are filled
+   in, so every new clan has its own little in-jokes. */
+function linesFor(c){
+  const me = save.me.pre + 'paw', cl = clan.name, r = rng(hashStr(c.name));
+  const other = () => pick(r, cats.filter(o => o !== c)).name;
+  const L = {
+    leader:[`Welcome to ${cl}, ${me}. Listen to your mentor and you'll be a fine warrior one day.`,
+            `From up here I can see the whole camp. I can also see who hasn't cleaned out the elders' den.`,
+            `${mentor.name} asked to train you, you know. Don't let the moss-stuffed cat win.`],
+    deputy:[`I'm sorting out the patrols. You're too new for one, but ask me again after your training.`,
+            `${other()} and ${other()} are on the dawn patrol. Well, they're meant to be.`,
+            `The training hollow is up the path, past the bramble tunnel. Follow the trodden earth.`],
+    medicine:[`Don't touch those herbs! The yellow ones are for tummy aches. The purple ones are for ${other()}'s snoring.`,
+              `If you get a thorn in your pad, come straight to me. Don't try to bite it out yourself.`,
+              `I can smell rain coming. Tell the elders to stay in their log.`],
+    mentor:[],
+    warrior:[`Hey, ${me}! Training going well? I nearly fell off that stump the first time.`,
+             `The fresh-kill pile is looking small. Better get hunting.`,
+             `${other()} says they caught a squirrel THIS big yesterday. It was a mouse.`,
+             `When you're a warrior you get to sleep in the big den. It's warm in there.`,
+             `Don't fall in the stream. ${other()} did, and they still smell like a fish.`],
+    apprentice:[`You're new! I'm ${c.name}. We share the apprentices' den, so no kicking moss at night.`,
+                `Have you tried the mouse plush yet? It squeaks when ${mentor.name} pulls the string. So funny.`,
+                `I beat the cat plush ten swats in a row yesterday. You can't beat that. Probably.`],
+    queen:[`Shh, the kits are finally playing quietly. Oh, never mind.`,
+           `${other()} was the cutest kit you ever saw. Don't tell them I said that.`],
+    kit:[`Are you a REAL apprentice? Can you do a pounce? Do a pounce!`,
+         `When I'm an apprentice I'm going to catch a hundred mice. A thousand!`,
+         `Can I play with the mouse plush? Pleeease?`],
+    elder:[`In my day, we didn't have a plush to practise on. We practised on each other's tails!`,
+           `Bring me some fresh moss later, young ${me}, and I'll tell you a story.`,
+           `${other()} keeps stepping on my tail. I'm old, not invisible!`],
+  };
+  return L[c.role] || [`Hello, ${me}.`];
+}
+
+/* =====================================================================
+   YOU: the player
+   ===================================================================== */
+const EYE_H = 0.33;                      // how high a young cat's eyes are, in metres
+const START = { x:0, z:6.4 };
+const me = { x:START.x, z:START.z, y:0, vy:0, yaw:0, pitch:0, crouch:false, onGround:true, speed:0,
+             pounce:false, vx:0, vz:0, bob:0, wet:0 };
+camera.position.set(0, EYE_H, 0);
+const keys = {};
+let state = 'menu';                      // menu | play | talk | pause
+let locked = false;
+
+/* Your paws at the bottom of the screen, made like the cats' paws and
+   painted in your own fur colour. In VR they follow your controllers. */
+function makePaw(look){
+  const g = new THREE.Group();
+  const fur = new THREE.MeshStandardMaterial({ color:0xffffff, roughness:0.85 }), pad = new THREE.MeshStandardMaterial({ color:0xd9939a, roughness:0.7 });
+  const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.035, 0.16, 4, 10), fur); leg.rotation.x = Math.PI / 2; leg.position.z = 0.08; g.add(leg);
+  const toe = new THREE.Mesh(new THREE.SphereGeometry(0.045, 14, 10), fur); toe.scale.set(1, 0.7, 1.1); g.add(toe);
+  for (let i = 0; i < 4; i++){ const b = new THREE.Mesh(new THREE.SphereGeometry(0.011, 8, 6), pad); b.position.set((i - 1.5) * 0.019, -0.028, -0.026 + Math.abs(i - 1.5) * 0.006); g.add(b); }
+  const big = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 6), pad); big.position.set(0, -0.03, 0.01); big.scale.set(1.3, 0.6, 1); g.add(big);
+  g.userData.fur = fur;
+  g.traverse(o => { if (o.isMesh) o.castShadow = false; });
+  return g;
+}
+const paws = [makePaw(), makePaw()];
+const PAW_REST = [new THREE.Vector3(-0.06, -0.105, -0.2), new THREE.Vector3(0.06, -0.105, -0.2)];
+paws.forEach((p, i) => { p.position.copy(PAW_REST[i]); p.rotation.x = -0.35; p.scale.setScalar(0.55); camera.add(p); });
+let swatT = [0, 0], swatSide = 1;
+function pawColor(){ const L = save.me.look; return L.whiteAmt > 0.3 ? L.white : L.point ? L.dark : L.base; }
+function setPawColor(){ for (const p of [...paws, ...vrPaws]) p.userData.fur.color.setHex(pawColor()); }
+
+/* ---------- desktop controls ---------- */
+addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (state === 'play'){
+    if (e.code === 'KeyC') setCrouch(!me.crouch);
+    if (e.code === 'Space'){ e.preventDefault(); jump(); }
+    if (e.code === 'KeyE') interact();
+  } else if (state === 'talk'){
+    if (e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Space'){ e.preventDefault(); talkNext(); }
+    const n = +e.key; if (n >= 1 && n <= 4) $('topts').children[n - 1]?.click();
+  }
+});
+addEventListener('keyup', e => { keys[e.code] = false; });
+/* Looking around. The best way is "pointer lock": the mouse pointer
+   disappears and every move turns your head. Some pages (like the
+   Claude page this game lives in) aren't allowed to lock the pointer,
+   so if that fails you can DRAG with the mouse to look instead. The
+   arrow keys turn your head too. */
+let dragLook = false, wasLocked = false, down = null;
+renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
+renderer.domElement.addEventListener('mousedown', e => {
+  if (state !== 'play' || renderer.xr.isPresenting) return;
+  if (locked){ if (e.button === 0) swat(swatSide = 1 - swatSide); return; }
+  down = { x:e.clientX, y:e.clientY, moved:0, button:e.button };
+  if (!dragLook) lockMouse();
+});
+addEventListener('mouseup', e => {
+  if (down && state === 'play' && !locked && down.moved < 6 && down.button === 0) swat(swatSide = 1 - swatSide);
+  down = null;
+});
+addEventListener('mousemove', e => {
+  if (state !== 'play') return;
+  const dragging = !locked && down && (e.buttons & 3);
+  if (!locked && !dragging) return;
+  if (dragging) down.moved += Math.abs(e.movementX) + Math.abs(e.movementY);
+  const k = locked ? 0.0022 : 0.005;
+  me.yaw -= e.movementX * k;
+  me.pitch = Math.max(-1.25, Math.min(1.2, me.pitch - e.movementY * k));
+});
+function lockMouse(){
+  if (dragLook) return;
+  try {
+    const p = renderer.domElement.requestPointerLock();
+    p?.catch?.(() => useDragLook());
+  } catch (e) { useDragLook(); }
+}
+function useDragLook(){
+  if (dragLook) return;
+  dragLook = true;
+  toast('Hold the mouse button and drag to look around. The arrow keys turn too.', 5);
+}
+document.addEventListener('pointerlockerror', useDragLook);
+document.addEventListener('pointerlockchange', () => {
+  locked = document.pointerLockElement === renderer.domElement;
+  if (locked) wasLocked = true;
+  else if (wasLocked && state === 'play' && !renderer.xr.isPresenting) setState('pause');
+});
+addEventListener('keydown', e => {
+  if (e.code === 'Escape' && dragLook){ if (state === 'play') setState('pause'); else if (state === 'pause') setState('play'); }
+});
+$('pause').addEventListener('click', e => { if (e.target.id === 'toclans') return; setState('play'); lockMouse(); });
+$('toclans').addEventListener('click', () => { stopTraining(); showMenu(); });
+
+function setCrouch(on){ me.crouch = on; $('crouch').classList.toggle('hide', !on); }
+
+function jump(){
+  if (!me.onGround) return;
+  // crouching first gives a big, low pounce; standing gives a little hop
+  const big = me.crouch;
+  // in VR you pounce the way your real head is looking
+  let yaw = me.yaw;
+  if (renderer.xr.isPresenting){ const d = new THREE.Vector3(); camera.getWorldDirection(d); yaw = Math.atan2(-d.x, -d.z); }
+  const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+  me.vy = big ? 3.2 : 2.6;
+  const push = big ? 3.4 : (me.speed > 0.5 ? 1.6 : 0.6);
+  me.vx = fx * push; me.vz = fz * push;
+  me.onGround = false; me.pounce = true;
+  if (big) setCrouch(false);
+}
+
+/* =====================================================================
+   MOVING ABOUT
+   ===================================================================== */
+function collide(x, z, rad){
+  for (const o of obstacles){
+    const dx = x - o.x, dz = z - o.z, d = Math.hypot(dx, dz), min = o.r + rad;
+    if (d < min && d > 1e-4){ x = o.x + dx / d * min; z = o.z + dz / d * min; }
+  }
+  const d = Math.hypot(x, z);
+  if (d > WORLD_R){ x *= WORLD_R / d; z *= WORLD_R / d; }
+  return [x, z];
+}
+function groundAt(x, z){
+  let y = heightAt(x, z);
+  for (const p of platforms) if (Math.hypot(x - p.x, z - p.z) < p.r) y = Math.max(y, p.y);
+  return y;
+}
+/* Is this step too steep to walk up? The hollow's walls are; the path isn't. */
+function tooSteep(x0, z0, x1, z1){
+  const d = Math.hypot(x1 - x0, z1 - z0);
+  if (d < 1e-5) return false;
+  return (heightAt(x1, z1) - heightAt(x0, z0)) / d > 0.95;
+}
+
+const xrState = { move:[0, 0], turnReady:true, crouchBtn:false, jumpBtn:false };
+
+function updatePlayer(dt){
+  const vr = renderer.xr.isPresenting;
+  let ix = 0, iz = 0;
+  if (state === 'play'){
+    if (keys.KeyW || keys.ArrowUp) iz -= 1;
+    if (keys.KeyS || keys.ArrowDown) iz += 1;
+    if (keys.KeyA) ix -= 1;
+    if (keys.KeyD) ix += 1;
+    if (keys.ArrowLeft) me.yaw += dt * 2.2;            // arrow keys turn your head
+    if (keys.ArrowRight) me.yaw -= dt * 2.2;
+    if (vr){ ix += xrState.move[0]; iz += xrState.move[1]; }
+  }
+  // VR paw padding: how far your paws pulled you this frame
+  let padX = 0, padZ = 0;
+  if (vr || vrState.pad.x || vrState.pad.z){ padX = vrState.pad.x; padZ = vrState.pad.z; vrState.pad.x = vrState.pad.z = 0; }
+  const len = Math.hypot(ix, iz);
+  if (len > 1){ ix /= len; iz /= len; }
+  // which way is "forward"? On a computer it's where the mouse points;
+  // in VR it's where your real head is looking.
+  let yaw = me.yaw;
+  if (vr){ const d = new THREE.Vector3(); camera.getWorldDirection(d); yaw = Math.atan2(-d.x, -d.z); }
+  const run = (keys.ShiftLeft || keys.ShiftRight) && !me.crouch;
+  let max = me.crouch ? 0.55 : run ? 3.2 : 1.5;
+  if (run && clan.id === 'creek') max *= 1.25;          // Swift Paws boost
+  const wet = inWater(me.x, me.z);
+  if (wet) max *= 0.55;
+  const s = Math.sin(yaw), c = Math.cos(yaw);
+  const wx = (ix * c + iz * s) * max, wz = (-ix * s + iz * c) * max;
+  if (me.onGround){
+    me.vx += (wx - me.vx) * Math.min(1, dt * 10);
+    me.vz += (wz - me.vz) * Math.min(1, dt * 10);
+  }
+  if (padX || padZ){
+    // padding sets your speed too, so sneaking slowly up on prey still works
+    const pv = 1 / Math.max(dt, 1e-3);
+    me.vx += (padX * pv - me.vx) * Math.min(1, dt * 12); me.vz += (padZ * pv - me.vz) * Math.min(1, dt * 12);
+  }
+  let nx = me.x + (padX || padZ ? padX : me.vx * dt), nz = me.z + (padX || padZ ? padZ : me.vz * dt);
+  [nx, nz] = collide(nx, nz, 0.2);
+  if (me.onGround && tooSteep(me.x, me.z, nx, nz)){
+    // slide along the wall instead of climbing it
+    if (!tooSteep(me.x, me.z, nx, me.z)) nz = me.z;
+    else if (!tooSteep(me.x, me.z, me.x, nz)) nx = me.x;
+    else { nx = me.x; nz = me.z; }
+  }
+  me.x = nx; me.z = nz;
+  me.speed = Math.hypot(me.vx, me.vz);
+  if (wet && !me.wet && me.speed > 0.3) sfx.splash();
+  me.wet = wet;
+
+  // falling and landing
+  const floor = groundAt(me.x, me.z);
+  if (!me.onGround){
+    me.vy -= 9.8 * dt; me.y += me.vy * dt;
+    if (me.y <= floor){ me.y = floor; me.vy = 0; me.onGround = true; sfx.land(); onLand(); me.pounce = false; me.vx *= 0.3; me.vz *= 0.3; }
+  } else if (me.y > floor + 0.12){ me.onGround = false; me.vy = 0; } else me.y = floor;
+
+  rig.position.set(me.x, vr ? me.y - vrState.floor * rig.scale.y : me.y, me.z);
+  if (vr) placeVRPaws();
+  if (!vr){
+    rig.rotation.y = me.yaw;
+    me.bob += dt * me.speed * 7;
+    const crouchDrop = me.crouch ? 0.12 : 0;
+    camera.position.y += ((EYE_H - crouchDrop + Math.sin(me.bob) * 0.008 * Math.min(1, me.speed)) - camera.position.y) * Math.min(1, dt * 12);
+    camera.rotation.set(me.pitch, 0, 0);
+  }
+  animatePaws(dt, vr);
+}
+
+function animatePaws(dt, vr){
+  if (vr) return;
+  for (let i = 0; i < 2; i++){
+    swatT[i] = Math.max(0, swatT[i] - dt * 4);
+    const f = Math.sin(swatT[i] * Math.PI);           // 0 → 1 → 0 over the swat
+    const walk = Math.sin(me.bob + i * Math.PI) * 0.012 * Math.min(1, me.speed);
+    const p = paws[i], rest = PAW_REST[i];
+    p.position.set(rest.x * (1 - f * 0.6), rest.y + walk + f * 0.09 - (me.crouch ? 0.02 : 0), rest.z - f * 0.16);
+    p.rotation.x = -0.35 - f * 0.9;
+  }
+}
+
+/* =====================================================================
+   CAT BRAINS
+   Each cat rests for a while, then maybe strolls to another spot. Cats
+   that "stay" (the leader, elders, the queen) mostly sit still.
+   ===================================================================== */
+function updateCats(dt){
+  for (const c of cats){
+    let speed = 0;
+    if (c.talkLock > 0){
+      c.talkLock -= dt;
+      c.angle = Math.atan2(me.x - c.x, me.z - c.z);
+      if (c.pose === 'sleep' || c.pose === 'groom') c.pose = 'sit';
+    } else if (c.goal){
+      const dx = c.goal.x - c.x, dz = c.goal.z - c.z, d = Math.hypot(dx, dz);
+      const sp = c.role === 'kit' ? 1.1 : 0.55;
+      if (d < 0.15){ c.goal = null; c.wait = 4 + Math.random() * 10; c.pose = pick(Math.random, ['sit', 'sit', 'stand', 'lie', 'groom']); }
+      else {
+        c.angle = Math.atan2(dx, dz);
+        let nx = c.x + dx / d * sp * dt, nz = c.z + dz / d * sp * dt;
+        const md = Math.hypot(nx - me.x, nz - me.z);                    // step round you, don't walk through you
+        if (md < 0.45){ nx += (nx - me.x) / md * (0.45 - md); nz += (nz - me.z) / md * (0.45 - md); }
+        [nx, nz] = collide(nx, nz, 0.18);
+        const cr = Math.hypot(nx, nz);
+        if (cr > FLOOR_R - 0.8){ nx *= (FLOOR_R - 0.8) / cr; nz *= (FLOOR_R - 0.8) / cr; }
+        if (Math.hypot(nx - c.x, nz - c.z) < sp * dt * 0.2) c.goal = null;    // stuck: give up
+        c.x = nx; c.z = nz;
+        c.pose = 'stand';
+        speed = sp;
+      }
+    } else {
+      c.wait -= dt;
+      if (c.wait <= 0){
+        if (c.home.stay || Math.random() < 0.35){ c.wait = 6 + Math.random() * 12; c.pose = Math.random() < 0.3 ? pick(Math.random, ['groom', 'stand', 'sit']) : c.home.rest; }
+        else if (c.role === 'kit') c.goal = { x:c.home.x + (Math.random() - 0.5) * 3, z:c.home.z + (Math.random() - 0.5) * 3 };
+        else c.goal = Math.random() < 0.4 ? { x:c.home.x, z:c.home.z } : pick(Math.random, WANDER);
+      }
+    }
+    c.move = speed / 0.55; c.run = c.role === 'kit' && speed > 0;
+    let d = c.angle - c.vis; d = Math.atan2(Math.sin(d), Math.cos(d));
+    c.vis += d * Math.min(1, dt * 6);
+    if (!c.home.y) c.y = heightAt(c.x, c.z);
+    c.root.position.set(c.x, c.y, c.z);
+    c.root.rotation.y = c.vis;
+    // look at you when you're close
+    const dm = Math.hypot(c.x - me.x, c.z - me.z);
+    if (dm < 2.2 && state !== 'menu' && c.pose !== 'sleep'){
+      let a = Math.atan2(me.x - c.x, me.z - c.z) - c.vis; a = Math.atan2(Math.sin(a), Math.cos(a));
+      c.forceLook = Math.abs(a) < 1.3 ? a * 0.8 : undefined;
+    } else c.forceLook = undefined;
+    animateCat(c, dt);
+    c.tag.visible = state !== 'menu' && (dm < 3.2 || (c === mentor && !save.metMentor && dm < 60));
+    if (c === mentor) c.tag.position.y = dm > 4 ? 0.6 + Math.min(1.2, dm * 0.04) : 0.6;
+  }
+}
+
+/* Who are you looking at? The closest cat roughly in front of you. */
+function catInFront(){
+  let best = null, bestD = 1.5;
+  const fwd = new THREE.Vector3(); camera.getWorldDirection(fwd);
+  for (const c of cats){
+    const dx = c.x - me.x, dz = c.z - me.z, d = Math.hypot(dx, dz);
+    if (d > 1.5 || Math.abs(c.y - me.y) > 1) continue;
+    const dot = (dx * fwd.x + dz * fwd.z) / (d * Math.hypot(fwd.x, fwd.z) + 1e-6);
+    if (dot > 0.55 && d < bestD){ best = c; bestD = d; }
+  }
+  return best;
+}
+
+/* =====================================================================
+   TALKING
+   ===================================================================== */
+let talkCat = null, talkQueue = [], talkOpts = null;
+function say(cat, text, opts){
+  talkCat = cat;
+  $('tname').textContent = cat ? cat.name : clan.name;
+  $('trole').textContent = cat ? ROLES[cat.role].label : '';
+  $('tsay').textContent = text;
+  const box = $('topts'); box.innerHTML = '';
+  talkOpts = opts || null;
+  (opts || [{ label:'OK', act:talkNext }]).forEach((o, i) => {
+    const b = document.createElement('button'); b.type = 'button';
+    b.textContent = (opts ? (i + 1) + '. ' : '') + o.label;
+    b.addEventListener('click', ev => { ev.stopPropagation(); o.act(); });
+    box.appendChild(b);
+  });
+  $('talk').classList.remove('hide');
+  if (renderer.xr.isPresenting){
+    vrMenu(cat ? cat.name : clan.name, text, (opts || [{ label:'OK', act:talkNext }]).map(o => ({ label:o.label, act:o.act })), true);
+  }
+  if (state !== 'talk') setState('talk');
+}
+function talkNext(){
+  if (talkOpts) return;                     // must pick an option
+  if (talkQueue.length){ const [c, t, o] = talkQueue.shift(); say(c, t, o); return; }
+  endTalk();
+}
+function endTalk(){
+  $('talk').classList.add('hide');
+  talkCat = null; talkOpts = null; setVRText(''); closeVRUI();
+  if (state === 'talk') setState('play');
+  if (!renderer.xr.isPresenting && state === 'play') lockMouse();
+}
+function talkChain(list){ talkQueue = list.slice(1); const [c, t, o] = list[0]; say(c, t, o); }
+
+function interact(){
+  if (training) return;
+  const c = catInFront();
+  if (!c) return;
+  c.talkLock = 6; c.goal = null; c.meowT = 0.9;
+  sfx.meow(0, c.role === 'kit' ? 1.5 : 1);
+  if (c === mentor) return mentorTalk();
+  talkChain([[c, c.lines[c.said++ % c.lines.length]]]);
+}
+
+function mentorTalk(){
+  const m = mentor, me2 = save.me.pre + 'paw';
+  if (!save.metMentor){
+    talkChain([
+      [m, `There you are, ${me2}! I'm ${m.name}, and I'm your mentor. That means I'm going to teach you everything a ${clan.name} warrior needs to know.`],
+      [m, `I made you something. This is a practice cat, sewn from soft rabbit fur and stuffed with moss. You can swat it as hard as you like. It won't mind.`],
+      [m, `And this little mouse is for hunting practice. I'll tie a string to it and wiggle it about in the long grass. Your job is to sneak up and pounce.`, [
+        { label:'Thanks! What first?', act:() => { save.metMentor = true; store(); plushCat.visible = plushMouse.visible = true; updateTasks(); mentorTalk(); } } ]],
+    ]);
+    return;
+  }
+  say(m, pick(Math.random, [`Ready to train, ${me2}?`, `What shall we practise?`, `Back again? Good. A warrior never stops training.`]), [
+    { label:'Battle training (cat plush)', act:() => { endTalk(); startBattle(); } },
+    { label:'Hunting training (mouse plush)', act:() => { endTalk(); startHunt(); } },
+    { label:'Not right now', act:() => { talkOpts = null; endTalk(); } },
+  ]);
+}
+
+/* =====================================================================
+   TRAINING
+   ===================================================================== */
+let training = null;
+
+function banner(big, small, frac){
+  $('call').classList.toggle('hide', !big);
+  $('callbig').textContent = big || '';
+  $('callsmall').textContent = small || '';
+  $('timer').style.display = frac == null ? 'none' : 'block';
+  if (frac != null) $('timeri').style.width = Math.max(0, frac * 100) + '%';
+  setVRText(big ? big + (small ? ' — ' + small : '') : '', '');
+}
+let toastT = 0;
+const vrToasts = [];
+function toast(t, secs=2.6){ if (renderer.xr.isPresenting) vrToasts.push([t, secs]); $('toast').textContent = t; $('toast').classList.remove('hide'); toastT = secs; }
+
+function stopTraining(){ training = null; banner(''); clearScent(); }
+
+/* ---- battle: your mentor calls out moves, you do them in time ---- */
+const MOVES = {
+  swat:  { big:'SWAT!',   small:'Click to swipe the plush', vr:'Pull a trigger (or pinch) to swipe the plush', time:2.6 },
+  pounce:{ big:'POUNCE!', small:'Crouch (C), then Space to leap onto it', vr:'Slam both paws down on the ground!', time:4.0 },
+  dodge: { big:'DODGE!',  small:'It’s swinging at you. Back away fast!', vr:'Back away fast: push your paws forward, or pull the stick back!', time:1.5 },
+};
+function startBattle(){
+  const seq = ['swat','swat','pounce','swat','dodge','swat','pounce','dodge','swat','swat'];
+  for (let i = seq.length - 1; i > 1; i--){ const j = 1 + Math.floor(Math.random() * i); [seq[i], seq[j]] = [seq[j], seq[i]]; }
+  me.x = STUMP.x; me.z = STUMP.z + 1.1; me.y = groundAt(me.x, me.z); me.yaw = 0; me.pitch = 0.2; me.vx = me.vz = 0;
+  training = { kind:'battle', seq, i:-1, t:0, pause:2.0, hits:0 };
+  banner('Battle training', `${mentor.name} will call out moves. 10 rounds!`);
+}
+function battleNext(){
+  const T = training;
+  T.i++;
+  if (T.i >= T.seq.length){ finishBattle(); return; }
+  T.move = T.seq[T.i]; T.t = MOVES[T.move].time;
+  if (T.move === 'dodge'){ plushCat.userData.lunge = 1; sfx.oops(); }
+  mentor.meowT = 0.9; sfx.meow(0, 0.9);
+}
+function battleResult(ok){
+  const T = training;
+  if (ok){ T.hits++; sfx.good(); } else sfx.oops();
+  banner(ok ? 'Nice!' : 'Too slow!', `${T.hits} of ${T.i + 1} so far`);
+  T.move = null; T.pause = 1.1;
+}
+function finishBattle(){
+  const h = training.hits, stars = h >= 9 ? 3 : h >= 6 ? 2 : 1;
+  save.stars.battle = Math.max(save.stars.battle, stars); store(); updateTasks();
+  training = null; banner('');
+  sfx.cheer();
+  talkChain([[mentor, `${h} out of 10! ${['', 'That’s a start. Even the leader fell off the stump once.', 'Good work! Your swats are getting sharp.', 'Amazing! That plush will need re-stuffing.'][stars]} You earned ${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}.`]]);
+}
+function updateBattle(dt){
+  const T = training;
+  if (T.move == null){ T.pause -= dt; if (T.pause <= 0) battleNext(); return; }
+  T.t -= dt;
+  const mv = MOVES[T.move];
+  banner(mv.big, renderer.xr.isPresenting ? mv.vr : mv.small, T.t / mv.time);
+  const d = Math.hypot(me.x - STUMP.x, me.z - STUMP.z);
+  if (T.move === 'dodge'){ if (T.t <= 0) battleResult(d > 1.45); }
+  else if (T.t <= 0) battleResult(false);
+}
+
+/* Swatting: works any time, but only counts in training when the call is SWAT. */
+function swat(side, vrPos){
+  swatT[side] = 1;
+  if (!plushCat?.visible){ sfx.miss(); return; }
+  let hit = false;
+  const pp = new THREE.Vector3(); plushCat.getWorldPosition(pp); pp.y += 0.25;
+  if (vrPos) hit = vrPos.distanceTo(pp) < 0.4 || Math.hypot(me.x - pp.x, me.z - pp.z) < 0.95;
+  else {
+    const dx = pp.x - me.x, dz = pp.z - me.z, d = Math.hypot(dx, dz);
+    const fwd = new THREE.Vector3(); camera.getWorldDirection(fwd);
+    hit = d < 0.95 && (dx * fwd.x + dz * fwd.z) / (d * Math.hypot(fwd.x, fwd.z) + 1e-6) > 0.6;
+  }
+  if (!hit){ sfx.miss(); return; }
+  sfx.swat();
+  const P = plushCat.userData, power = clan.id === 'thorn' ? 2.0 : 1.0;   // Strong Swat boost
+  const dx = pp.x - me.x, dz = pp.z - me.z, d = Math.hypot(dx, dz) || 1;
+  P.vx += (dz / d) * 5 * power + (side ? 0.6 : -0.6); P.vz += (-dx / d) * 5 * power;
+  if (training?.kind === 'battle' && training.move === 'swat') battleResult(true);
+}
+function onLand(){
+  if (training?.kind === 'battle' && training.move === 'pounce'){
+    if (Math.hypot(me.x - STUMP.x, me.z - STUMP.z) < 0.95){ plushCat.userData.vx += 4; sfx.swat(); battleResult(true); }
+  }
+  if (training?.kind === 'hunt') huntLand();
+}
+
+/* The plush wobbles like a spring: the further it tips, the harder it
+   pulls itself back up, and "damping" slowly calms it down. */
+function updatePlushes(dt){
+  if (!plushCat) return;
+  const P = plushCat.userData;
+  P.vx += (-P.ax * 40 - P.vx * 3.2) * dt;
+  P.vz += (-P.az * 40 - P.vz * 3.2) * dt;
+  P.ax += P.vx * dt; P.az += P.vz * dt;
+  if (P.lunge > 0){
+    // tip back, then swing hard towards wherever you are standing
+    P.lunge -= dt / 1.5;
+    const a = Math.atan2(me.x - STUMP.x, me.z - STUMP.z), k = P.lunge > 0.55 ? -0.5 : 1.25;
+    P.ax += (Math.cos(a) * k - P.ax) * dt * 6; P.az += (Math.sin(a) * k - P.az) * dt * 6;
+  }
+  plushCat.rotation.order = 'YXZ';
+  plushCat.rotation.set(P.ax, Math.atan2(me.x - STUMP.x, me.z - STUMP.z) * 0.15, P.az);
+}
+
+/* ---- hunting: sneak up on the mouse plush and pounce ---- */
+let scentDots = [];
+function startHunt(){
+  training = { kind:'hunt', caught:0, scares:0, twitch:1, spook:0 };
+  me.vx = me.vz = 0;
+  banner('Hunting training', `${mentor.name} hid the mouse in the long grass. Listen for squeaks, ` + (renderer.xr.isPresenting ? 'crouch down low and pad slowly closer, then slam both paws to pounce.' : 'crouch (C) and creep close, then Space to pounce.') + ` Catch it 3 times!`);
+  setTimeout(() => { if (training?.kind === 'hunt') banner(''); }, 4000);
+  hideMouse();
+}
+function hideMouse(){
+  let i; do { i = Math.floor(Math.random() * GRASS_PATCHES.length); } while (i === plushMouse.userData.patch && GRASS_PATCHES.length > 1);
+  const gp = GRASS_PATCHES[i];
+  plushMouse.userData.patch = i;
+  plushMouse.userData.target = { x:gp.x + (Math.random() - 0.5) * 0.8, z:gp.z + (Math.random() - 0.5) * 0.8 };
+  plushMouse.userData.moving = true;
+  training.twitch = 2;
+  clearScent();
+  if (clan.id === 'dawn') makeScent();                     // Keen Nose boost
+}
+function clearScent(){ scentDots.forEach(s => world?.remove(s)); scentDots = []; }
+function makeScent(){
+  const t = plushMouse.userData.target, m = new THREE.MeshBasicMaterial({ color:0xffd36b, transparent:true, opacity:0.75 });
+  for (let i = 1; i < 14; i++){
+    const f = i / 14, s = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 4), m);
+    const x = me.x + (t.x - me.x) * f, z = me.z + (t.z - me.z) * f;
+    s.position.set(x, heightAt(x, z) + 0.06, z);
+    world.add(s); scentDots.push(s);
+  }
+}
+function updateHunt(dt){
+  const T = training, M = plushMouse, U = M.userData;
+  if (U.moving){
+    // the mentor tugs the string: the mouse zips across the ground
+    const dx = U.target.x - M.position.x, dz = U.target.z - M.position.z, d = Math.hypot(dx, dz);
+    if (d < 0.05) U.moving = false;
+    else { const s = Math.min(d, 6 * dt); M.position.x += dx / d * s; M.position.z += dz / d * s; M.rotation.y = Math.atan2(dx, dz); }
+  }
+  const gy = heightAt(M.position.x, M.position.z);
+  // every few seconds it twitches and squeaks, so you can find it by ear
+  T.twitch -= dt;
+  if (T.twitch <= 0){
+    T.twitch = 2.5 + Math.random() * 2;
+    const a = Math.atan2(M.position.x - me.x, M.position.z - me.z) - Math.atan2(-Math.sin(me.yaw), -Math.cos(me.yaw));
+    sfx.squeak(Math.sin(a));
+    M.userData.hop = 0.04;
+  }
+  M.userData.hop = Math.max(0, (M.userData.hop || 0) - dt * 0.3);
+  M.position.y = gy + M.userData.hop;
+  // too noisy nearby? It gets yanked away
+  const d = Math.hypot(me.x - M.position.x, me.z - M.position.z);
+  T.spook = Math.max(0, T.spook - dt);
+  if (!U.moving && me.onGround && d < 2.2 && me.speed > 0.75 && T.spook === 0){
+    T.scares++; T.spook = 1.5;
+    sfx.squeak(); toast(`Too loud! ${mentor.name} tugged the string. ` + (renderer.xr.isPresenting ? 'Crouch down low and pad slowly to sneak.' : 'Crouch (C) to sneak.'));
+    hideMouse();
+  }
+}
+function huntLand(){
+  const T = training, M = plushMouse;
+  if (Math.hypot(me.x - M.position.x, me.z - M.position.z) < 0.8 && !M.userData.moving){
+    T.caught++; sfx.good(); sfx.squeak();
+    if (T.caught >= 3){ finishHunt(); return; }
+    toast(`Caught it! ${T.caught} of 3. ${mentor.name} hides it again...`);
+    hideMouse();
+  }
+}
+function finishHunt(){
+  const T = training, stars = T.scares <= 1 ? 3 : T.scares <= 4 ? 2 : 1;
+  save.stars.hunt = Math.max(save.stars.hunt, stars); store(); updateTasks();
+  training = null; clearScent(); banner(''); sfx.cheer();
+  plushMouse.position.set(STUMP.x + 0.6, heightAt(STUMP.x + 0.6, STUMP.z + 0.2), STUMP.z + 0.2);
+  talkChain([[mentor, `Three catches! You only scared it off ${T.scares} time${T.scares === 1 ? '' : 's'}. ${['', 'Remember: crouch low and creep.', 'Quiet paws! Nicely done.', 'I didn’t even hear you coming. Perfect hunting!'][stars]} You earned ${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}.`]]);
+}
+
+/* =====================================================================
+   VR
+   You play as a cat on all fours, using your real hands as front paws.
+
+   THE PAW GROUND. There's an invisible "ground" at about the height of
+   your hands when your arms hang down, so you never smack your
+   controllers on the real floor. The game moves the world so this
+   paw ground lines up with the forest floor you see, and shrinks the
+   world around you so your eyes end up at cat height.
+   Hold BOTH grip buttons for a second to move the paw ground to
+   wherever your hands are right now (good for sitting or kneeling).
+
+   PADDING TO WALK. Put a paw on the ground and pull it back towards
+   you: the world slides the other way, so you move forward, the way
+   a cat pulls itself along. Paw, paw, paw, paw = walking.
+
+   SLAM TO POUNCE. Slam both paws down on the ground at the same time
+   and you pounce forward, the way you're looking. Slam harder for a
+   bigger pounce.
+
+   The sticks still work too: left stick walks, right stick turns.
+   Trigger: swat. A / X: pounce. B / Y: crouch. Grip: talk.
+   ===================================================================== */
+const VR_SCALE = EYE_H / 1.35;
+const PAD_GAIN = 2.6;             // how far one paw pull carries you
+const SLAM_SPEED = 1.1;           // metres per second downwards that counts as a slam
+const vrState = {
+  floor:0.6, scale:VR_SCALE, calibrated:false, calT:0, gripHold:0,
+  hands:[{ last:null, down:false, slamT:-9, slamV:0 }, { last:null, down:false, slamT:-9, slamV:0 }],
+  pad:{ x:0, z:0 }, time:0, helpT:0,
+};
+const controllers = [0, 1].map(i => {
+  const c = renderer.xr.getController(i), grip = renderer.xr.getControllerGrip(i);
+  rig.add(c); rig.add(grip);
+  c.addEventListener('selectstart', () => {
+    const p = new THREE.Vector3(); grip.getWorldPosition(p);
+    if (vrUIPress(i)) return;
+    if (state === 'talk') talkNext(); else if (state === 'play') swat(i, p);
+  });
+  c.addEventListener('squeezestart', () => { if (state === 'play' && vrState.gripHold < 0.05) interact(); });
+  return { c, grip };
+});
+const vrPaws = [makePaw(), makePaw()];
+vrPaws.forEach((p, i) => { p.scale.setScalar(1 / VR_SCALE * 0.9); p.rotation.x = -0.5; p.visible = false; controllers[i].grip.add(p); });
+
+// a floating text panel, because web pages can't be seen inside VR
+const vrCanvas = document.createElement('canvas'); vrCanvas.width = 1024; vrCanvas.height = 300;
+const vrTex = new THREE.CanvasTexture(vrCanvas); vrTex.colorSpace = THREE.SRGBColorSpace;
+const vrPanel = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.29), new THREE.MeshBasicMaterial({ map:vrTex, transparent:true, depthTest:false }));
+vrPanel.position.set(0, -0.28, -1.1); vrPanel.renderOrder = 10; vrPanel.visible = false;
+camera.add(vrPanel);
+function setVRText(main, sub){
+  const x = vrCanvas.getContext('2d');
+  x.clearRect(0, 0, 1024, 300);
+  vrPanel.visible = !!main && renderer.xr.isPresenting;
+  if (!main) return;
+  x.fillStyle = 'rgba(20,26,16,.85)'; x.beginPath(); x.roundRect(4, 4, 1016, 292, 40); x.fill();
+  x.fillStyle = '#fff6df'; x.font = '700 40px Nunito, sans-serif';
+  let line = '', y = 64;
+  for (const w of main.split(' ')){ if (x.measureText(line + w).width > 960){ x.fillText(line, 32, y); line = ''; y += 48; } line += w + ' '; }
+  x.fillText(line, 32, y);
+  if (sub){ x.fillStyle = '#ffc861'; x.font = '800 30px Nunito, sans-serif'; x.fillText(sub, 32, 272); }
+  vrTex.needsUpdate = true;
+}
+function buzz(src, strength, ms){ try { src?.gamepad?.hapticActuators?.[0]?.pulse(strength, ms); } catch (e) {} }
+
+/* ---------------------------------------------------------------------
+   VR MENUS
+   Web-page buttons can't be seen inside a headset, so in VR every
+   button the game has is drawn on a floating panel instead. A laser
+   comes out of each controller (or each hand, with hand tracking);
+   point it at a button and pull the trigger, or pinch, to press it.
+   --------------------------------------------------------------------- */
+const vrUI = { open:false, title:'', body:'', buttons:[], hover:[-1, -1], rects:[] };
+const uiCanvas = document.createElement('canvas'); uiCanvas.width = 1024; uiCanvas.height = 1024;
+const uiTex = new THREE.CanvasTexture(uiCanvas); uiTex.colorSpace = THREE.SRGBColorSpace;
+const uiPanel = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.8),
+  new THREE.MeshBasicMaterial({ map:uiTex, transparent:true, depthTest:false, side:THREE.DoubleSide }));
+uiPanel.renderOrder = 20; uiPanel.visible = false;
+rig.add(uiPanel);
+// the lasers: thin beams pointing out of each controller
+const lasers = controllers.map(({ c }) => {
+  const g = new THREE.CylinderGeometry(0.0018, 0.0018, 1, 6); g.rotateX(Math.PI / 2); g.translate(0, 0, -0.5);
+  const beam = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color:0xffe3a0, transparent:true, opacity:0.7, depthTest:false }));
+  const tip = new THREE.Mesh(new THREE.SphereGeometry(0.008, 10, 8), new THREE.MeshBasicMaterial({ color:0xffffff, depthTest:false }));
+  beam.renderOrder = tip.renderOrder = 21; beam.visible = tip.visible = false;
+  c.add(beam); c.add(tip);
+  return { beam, tip };
+});
+
+function wrapText(x, text, maxW){
+  const lines = []; let line = '';
+  for (const w of String(text).split(' ')){
+    if (line && x.measureText(line + w).width > maxW){ lines.push(line.trim()); line = ''; }
+    line += w + ' ';
+  }
+  if (line.trim()) lines.push(line.trim());
+  return lines;
+}
+function drawVRUI(){
+  const x = uiCanvas.getContext('2d'), W = 1024, P = 40;
+  x.clearRect(0, 0, W, W);
+  // work out where everything goes first, so the backing card fits the contents
+  x.font = '800 60px Nunito, sans-serif';
+  let y = P + 60;
+  const titleY = y;
+  x.font = '600 38px Nunito, sans-serif';
+  const body = vrUI.body ? wrapText(x, vrUI.body, W - P * 3) : [];
+  const bodyY = y + 58; y = bodyY + body.length * 48 + 16;
+  vrUI.rects = [];
+  let col = 0;
+  vrUI.buttons.forEach((b, i) => {
+    const half = b.half, h = b.sub ? 132 : 96, w = half ? (W - P * 3) / 2 : W - P * 2;
+    if (!half || col === 0){ if (col) { y += vrUI.rects[i - 1].h + 16; col = 0; } }
+    const bx = half && col === 1 ? P + w + P : P;
+    vrUI.rects.push({ x:bx, y, w, h });
+    if (half && col === 0){ col = 1; } else { y += h + 16; col = 0; }
+  });
+  if (col) y += vrUI.rects[vrUI.rects.length - 1].h + 16;
+  const H = Math.min(W, y + P / 2);
+  x.fillStyle = 'rgba(22,28,18,.93)'; x.beginPath(); x.roundRect(4, 4, W - 8, H - 8, 44); x.fill();
+  x.strokeStyle = 'rgba(255,230,170,.35)'; x.lineWidth = 4; x.stroke();
+  x.fillStyle = '#ffd77a'; x.font = '800 60px Nunito, sans-serif'; x.fillText(vrUI.title, P + 8, titleY);
+  x.fillStyle = '#fff6df'; x.font = '600 38px Nunito, sans-serif';
+  body.forEach((l, i) => x.fillText(l, P + 8, bodyY + i * 48));
+  vrUI.buttons.forEach((b, i) => {
+    const r = vrUI.rects[i], hov = vrUI.hover.includes(i) && !b.disabled;
+    x.fillStyle = b.disabled ? 'rgba(255,255,255,.08)' : hov ? '#ffe7a8' : (b.color || '#3c4a2c');
+    x.beginPath(); x.roundRect(r.x, r.y, r.w, r.h, 26); x.fill();
+    if (b.sel){ x.strokeStyle = '#fff6df'; x.lineWidth = 7; x.stroke(); }
+    x.fillStyle = b.disabled ? 'rgba(255,246,223,.45)' : hov ? '#20180c' : '#fff6df';
+    x.font = '800 42px Nunito, sans-serif';
+    x.fillText(b.label, r.x + 26, r.y + (b.sub ? 56 : 62));
+    if (b.sub){ x.font = '600 28px Nunito, sans-serif'; x.fillText(b.sub, r.x + 26, r.y + 102); }
+    if (b.tag){ x.font = '800 26px Nunito, sans-serif'; const tw = x.measureText(b.tag).width;
+      x.fillStyle = 'rgba(0,0,0,.45)'; x.beginPath(); x.roundRect(r.x + r.w - tw - 44, r.y + 14, tw + 28, 40, 20); x.fill();
+      x.fillStyle = '#fff6df'; x.fillText(b.tag, r.x + r.w - tw - 30, r.y + 44); }
+  });
+  uiTex.needsUpdate = true;
+}
+/* Open a VR panel. buttons: [{ label, sub, act, half, disabled, sel, color, tag }] */
+function vrMenu(title, body, buttons, keepPlace){
+  vrUI.title = title; vrUI.body = body || ''; vrUI.buttons = buttons; vrUI.hover = [-1, -1];
+  if (!vrUI.open || !keepPlace){
+    // float it in front of your face, a little below eye level
+    const head = camera.position, f = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+    f.y = 0; if (f.lengthSq() < 1e-4) f.set(0, 0, -1); f.normalize();
+    uiPanel.position.set(head.x + f.x * 0.75, head.y - 0.12, head.z + f.z * 0.75);
+    uiPanel.rotation.set(0, Math.atan2(-f.x, -f.z), 0);
+  }
+  vrUI.open = true; uiPanel.visible = true; vrPanel.visible = false;
+  drawVRUI();
+}
+function closeVRUI(){
+  vrUI.open = false; uiPanel.visible = false;
+  lasers.forEach(l => l.beam.visible = l.tip.visible = false);
+}
+/* Every frame: aim the lasers and light up the button each one points at. */
+const _ray = new THREE.Raycaster(), _o = new THREE.Vector3(), _d = new THREE.Vector3(), _rq = new THREE.Quaternion();
+function updateVRUI(sources){
+  if (!vrUI.open) return;
+  const before = vrUI.hover.join();
+  controllers.forEach(({ c }, i) => {
+    const L = lasers[i];
+    if (!c.visible){ L.beam.visible = L.tip.visible = false; vrUI.hover[i] = -1; return; }
+    c.getWorldPosition(_o); c.getWorldQuaternion(_rq); _d.set(0, 0, -1).applyQuaternion(_rq);
+    _ray.set(_o, _d);
+    const hit = _ray.intersectObject(uiPanel)[0];
+    const s = rig.scale.x;
+    let len = 0.6, h = -1;
+    if (hit){
+      len = hit.distance / s;
+      const px = hit.uv.x * 1024, py = (1 - hit.uv.y) * 1024;
+      h = vrUI.rects.findIndex((r, k) => !vrUI.buttons[k].disabled && px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h);
+    }
+    if (h !== vrUI.hover[i] && h >= 0) buzz(sources?.[i], 0.25, 20);
+    vrUI.hover[i] = h;
+    L.beam.visible = true; L.beam.scale.set(1, 1, len);
+    L.tip.visible = !!hit; L.tip.position.set(0, 0, -len);
+  });
+  if (vrUI.hover.join() !== before) drawVRUI();
+}
+/* Trigger or pinch on controller i. Returns true if it pressed a menu button. */
+function vrUIPress(i){
+  if (!vrUI.open) return false;
+  const b = vrUI.buttons[vrUI.hover[i]];
+  if (b && !b.disabled){ sfx.good(); b.act(); }
+  return true;                                       // while a menu is open, triggers don't swat
+}
+
+/* The clan menu, in VR */
+function vrShowMenu(){
+  const c = menuClan;
+  vrMenu('Clan Paws', `You are ${save.me.pre}paw. ${c.name}: ${c.boost}. ${c.boostText}`, [
+    ...CLANS.map(k => ({ label:k.name, sub:k.boost, half:true, sel:k === menuClan, tag:k.open ? '' : 'Locked',
+      color:'#' + new THREE.Color(k.color).multiplyScalar(0.75).getHexString(),
+      act:() => { if (k !== menuClan){ menuClan = k; drawMenu(); buildPreview(); } vrShowMenu(); } })),
+    { label:'New name & fur', half:true, act:() => { $('reroll').click(); vrShowMenu(); } },
+    { label:'New clanmates', half:true, act:() => { $('newcats').click(); vrShowMenu(); } },
+    { label:!catGLTF ? 'Loading cats…' : c.open ? `Join ${c.name}` : `${c.name} is locked`, disabled:!c.open || !catGLTF,
+      color:'#c8792b', act:() => { audioOn(); closeVRUI(); startGame(); } },
+  ], true);
+}
+/* The pause menu, in VR: click either thumbstick to open it */
+function vrPause(){
+  if (state === 'play') setState('pause');
+  vrMenu('Paused', 'Pad to walk, slam both paws to pounce. Pull a trigger to swat. Squeeze a grip to talk.', [
+    { label:'Keep playing', color:'#4f7a33', act:() => { closeVRUI(); setState('play'); } },
+    { label:'Set paw ground to my hands', sub:'Hold your hands where the ground should be, then press', act:() => {
+        const hs = controllers.map(k => k.grip.position.y);
+        setPawFloor((hs[0] + hs[1]) / 2, camera.position.y); vrPause(); } },
+    { label:'Back to the clans', act:() => { showMenu(); } },
+    { label:'Leave VR', act:() => { closeVRUI(); renderer.xr.getSession()?.end(); } },
+  ]);
+}
+
+/* Put the paw ground at height "floor" (in real metres, measured from
+   the real floor), and size the world so your eyes are at cat height. */
+function setPawFloor(floor, head){
+  vrState.floor = Math.max(0.05, floor);
+  vrState.scale = EYE_H / Math.max(0.3, head - vrState.floor);
+  vrState.stand = Math.max(0.3, head - vrState.floor); vrState.headLow = false;
+  vrState.calibrated = true;
+}
+
+/* One step of paw walking. hands = each paw's position in your real
+   play space (or null if that controller is missing). Exposed for
+   tests too, so it can be tried without a headset. */
+function padStep(hands, dt, sources=[]){
+  vrState.time += dt;
+  let mx = 0, mz = 0, planted = 0;
+  hands.forEach((p, i) => {
+    const h = vrState.hands[i];
+    if (!p){ h.last = null; h.down = false; return; }
+    const touching = p.y <= vrState.floor + 0.03;
+    if (touching && !h.down){
+      // a paw just landed: how fast was it coming down?
+      const vy = h.last ? (p.y - h.last.y) / Math.max(dt, 1e-3) : 0;
+      buzz(sources[i], Math.min(1, 0.25 + -vy * 0.3), 30);
+      if (-vy > SLAM_SPEED){ h.slamT = vrState.time; h.slamV = -vy; }
+    }
+    if (touching && h.down && h.last){
+      mx += p.x - h.last.x; mz += p.z - h.last.z; planted++;
+    }
+    h.down = touching || (h.down && p.y <= vrState.floor + 0.06);   // a little give, so paws don't flicker
+    h.last = { x:p.x, y:p.y, z:p.z };
+  });
+  // pulling planted paws back moves you forwards (average if both are down)
+  if (planted){
+    const k = -PAD_GAIN * vrState.scale / planted;
+    const s = Math.sin(me.yaw), c = Math.cos(me.yaw);           // play space is turned with the rig
+    vrState.pad.x += (mx * c + mz * s) * k;
+    vrState.pad.z += (-mx * s + mz * c) * k;
+  }
+  // both paws slammed down together: pounce!
+  const [a, b] = vrState.hands;
+  if (Math.abs(a.slamT - b.slamT) < 0.3 && Math.max(a.slamT, b.slamT) > vrState.time - 0.05 && state === 'play' && me.onGround){
+    const hard = (a.slamV + b.slamV) / 2 > SLAM_SPEED * 1.9;
+    if (hard) setCrouch(true);                                   // a hard slam is a big hunting pounce
+    jump();
+    sources.forEach(s => buzz(s, 1, 90));
+    a.slamT = b.slamT = -9;
+  }
+}
+
+function readXRInput(dt){
+  const s = renderer.xr.getSession(); if (!s) return;
+  xrState.move = [0, 0];
+  let jumpBtn = false, crouchBtn = false, stickBtn = false, grips = 0;
+  const hands = [null, null], sources = [null, null];
+  for (const src of s.inputSources){
+    const gp = src.gamepad; if (!gp) continue;
+    const i = src.handedness === 'right' ? 1 : 0;
+    const ax = gp.axes[2] ?? 0, ay = gp.axes[3] ?? 0;
+    if (i === 0){ if (Math.hypot(ax, ay) > 0.15) xrState.move = [ax, ay]; }
+    else {
+      if (Math.abs(ax) > 0.7 && xrState.turnReady){ me.yaw -= Math.sign(ax) * Math.PI / 6; xrState.turnReady = false; }
+      if (Math.abs(ax) < 0.3) xrState.turnReady = true;
+    }
+    if (gp.buttons[1]?.pressed) grips++;
+    if (gp.buttons[4]?.pressed) jumpBtn = true;
+    if (gp.buttons[5]?.pressed) crouchBtn = true;
+    if (gp.buttons[3]?.pressed) stickBtn = true;
+    sources[i] = src;
+  }
+  // where each paw is in the real room (controller index may not match hand, so match by handedness)
+  s.inputSources.forEach((src, k) => {
+    const i = src.handedness === 'right' ? 1 : 0;
+    if (controllers[k]?.grip.visible !== false && controllers[k]) hands[i] = controllers[k].grip.position.clone();
+  });
+  // first look after entering VR: guess the paw ground from your height
+  if (!vrState.calibrated){
+    vrState.calT += dt;
+    if (vrState.calT > 0.5 && camera.position.y > 0.3) setPawFloor(camera.position.y * 0.44, camera.position.y);
+  }
+  // hold both grips for 1 second: the paw ground moves to your hands
+  vrState.gripHold = grips >= 2 ? vrState.gripHold + dt : 0;
+  if (vrState.gripHold > 1 && hands[0] && hands[1]){
+    setPawFloor((hands[0].y + hands[1].y) / 2, camera.position.y);
+    vrState.gripHold = -99;
+    sources.forEach(s => buzz(s, 0.8, 120));
+    setVRText('Paw ground set! Pad to walk, slam both paws to pounce.'); vrState.helpT = 4;
+  }
+  if (grips < 2 && vrState.gripHold < 0) vrState.gripHold = 0;
+  if (vrState.calibrated && state === 'play' && !vrUI.open) padStep(hands, dt, sources);
+  updateVRUI(sources);
+  if (stickBtn && !xrState.stickBtn){ if (state === 'play') vrPause(); else if (state === 'pause'){ closeVRUI(); setState('play'); } }
+  xrState.stickBtn = stickBtn;
+  // really crouching down (head low) makes your cat crouch too: handy with bare hands, which have no buttons
+  if (vrState.calibrated && state === 'play'){
+    const low = camera.position.y - vrState.floor < vrState.stand * 0.62;
+    if (low !== vrState.headLow){ vrState.headLow = low; setCrouch(low); }
+  }
+
+  if (jumpBtn && !xrState.jumpBtn){ if (state === 'talk') talkNext(); else if (state === 'play') jump(); }
+  if (crouchBtn && !xrState.crouchBtn && state === 'play') setCrouch(!me.crouch);
+  xrState.jumpBtn = jumpBtn; xrState.crouchBtn = crouchBtn;
+  rig.rotation.y = me.yaw;
+  rig.scale.setScalar(me.crouch ? vrState.scale * 0.7 : vrState.scale);
+  if (vrState.helpT > 0 && (vrState.helpT -= dt) <= 0 && state === 'play' && !training) setVRText('');
+  if (vrState.helpT <= 0 && vrToasts.length && !vrUI.open){ const [t, secs] = vrToasts.shift(); setVRText(t); vrState.helpT = secs; }
+}
+/* Keep the paws you see from sinking into the ground. */
+const _pw = new THREE.Vector3();
+function placeVRPaws(){
+  vrPaws.forEach((paw, i) => {
+    paw.position.set(0, 0, 0);
+    paw.getWorldPosition(_pw);
+    const g = groundAt(_pw.x, _pw.z) + 0.012;
+    if (_pw.y < g){ _pw.y = g; paw.position.copy(controllers[i].grip.worldToLocal(_pw)); }
+  });
+}
+renderer.xr.addEventListener('sessionstart', () => {
+  paws.forEach(p => p.visible = false); vrPaws.forEach(p => p.visible = true);
+  vrState.calibrated = false; vrState.calT = 0;
+  rig.scale.setScalar(VR_SCALE);
+  if (state === 'menu'){
+    me.x = START.x; me.z = START.z; me.y = groundAt(me.x, me.z); me.yaw = 0;
+    setTimeout(vrShowMenu, 600);                       // once the headset knows where your head is
+  } else {
+    setVRText('Pad your paws on the ground to walk. Slam both paws down to pounce!', 'Click a thumbstick for the menu');
+    vrState.helpT = 9;
+  }
+});
+renderer.xr.addEventListener('sessionend', () => {
+  paws.forEach(p => p.visible = true); vrPaws.forEach(p => p.visible = false);
+  rig.scale.setScalar(1); camera.position.set(0, EYE_H, 0); vrPanel.visible = false; closeVRUI();
+});
+
+async function setupVRButton(){
+  let ok = false;
+  try { ok = !!navigator.xr && await navigator.xr.isSessionSupported('immersive-vr'); } catch (e) {}
+  $('vrbtn').classList.toggle('hide', !ok);
+  $('vrnote').textContent = ok ? '' : 'VR: when you try this on your Quest, open the link in the Quest browser and an Enter VR button appears here.';
+}
+$('vrbtn').addEventListener('click', async () => {
+  audioOn();
+  try {
+    const s = await navigator.xr.requestSession('immersive-vr', { optionalFeatures:['local-floor', 'bounded-floor', 'hand-tracking'] });
+    renderer.xr.setSession(s);
+  } catch (e) { $('vrnote').textContent = 'VR couldn’t start here: ' + e.message; }
+});
+
+/* =====================================================================
+   MENU, HUD, GAME STATES
+   ===================================================================== */
+let menuClan = CLANS[0];
+function setState(s){
+  state = s;
+  $('menu').classList.toggle('hide', s !== 'menu');
+  $('hud').classList.toggle('hide', s === 'menu');
+  $('pause').classList.toggle('hide', s !== 'pause');
+  $('dot').classList.toggle('hide', s !== 'play');
+  if (s !== 'play') $('prompt').classList.add('hide');
+}
+
+const hex = n => '#' + n.toString(16).padStart(6, '0');
+function drawMenu(){
+  $('myname').textContent = save.me.pre + 'paw';
+  $('pawdot').style.background = hex(save.me.look.base);
+  $('clans').innerHTML = CLANS.map(c => `
+    <button type="button" class="clan ${c.open ? '' : 'locked'} ${c === menuClan ? 'sel' : ''}" data-id="${c.id}" style="--c:${c.color}">
+      ${c.open ? '' : '<span class="lock">Locked</span>'}
+      <svg viewBox="0 0 42 42" aria-hidden="true">${c.crest}</svg>
+      <h2>${c.name}</h2>
+      <p><span class="boost">${c.boost}.</span> ${c.boostText}</p>
+    </button>`).join('');
+  const p = $('play');
+  p.disabled = !menuClan.open || !catGLTF;
+  p.textContent = !catGLTF ? 'Loading cats…' : menuClan.open ? `Join ${menuClan.name}` : `${menuClan.name} is locked`;
+}
+$('clans').addEventListener('click', e => {
+  const b = e.target.closest('.clan'); if (!b) return;
+  const c = CLANS.find(x => x.id === b.dataset.id);
+  if (c === menuClan) return;
+  menuClan = c;
+  drawMenu(); buildPreview();
+});
+$('reroll').addEventListener('click', () => { rollMe(); setPawColor(); drawMenu(); spawnClan(); });
+$('newcats').addEventListener('click', () => {
+  save.catSeed = newSeed(); save.metMentor = false; save.stars = { battle:0, hunt:0 }; store();
+  spawnClan(); plushCat.visible = plushMouse.visible = false;
+  $('newcats').textContent = 'New clanmates ✓'; setTimeout(() => $('newcats').textContent = 'New clanmates', 1200);
+});
+$('play').addEventListener('click', () => { audioOn(); startGame(); lockMouse(); });
+
+/* Behind the menu, the camera slowly circles the chosen clan's camp, so
+   you can peek at the locked camps too. */
+let previewT = 0;
+function buildPreview(){ buildCamp(menuClan); spawnClan(); }
+
+function startGame(){
+  if (!menuClan.open && !renderer.xr.isPresenting) return;
+  if (!menuClan.open) menuClan = CLANS[0];
+  if (clan !== menuClan) buildPreview();
+  save.clan = clan.id; store();
+  me.x = START.x; me.z = START.z; me.y = 0; me.yaw = 0; me.pitch = 0; me.vx = me.vz = 0; me.onGround = true; setCrouch(false);
+  rig.position.set(me.x, 0, me.z); rig.rotation.set(0, 0, 0);
+  camera.position.set(0, renderer.xr.isPresenting ? 0 : EYE_H, 0);
+  camera.rotation.set(0, 0, 0);
+  paws.forEach(p => p.visible = !renderer.xr.isPresenting);
+  setPawColor(); updateTasks();
+  setState('play');
+  if (renderer.xr.isPresenting){ vrToasts.length = 0; setVRText('Pad your paws on the ground to walk. Slam both paws down to pounce!', 'Click a thumbstick for the menu'); vrState.helpT = 8; }
+  if (!save.metMentor) toast(`Your mentor, ${mentor.name}, is waiting at the training hollow. Follow the path out through the bramble tunnel!`, 6);
+}
+function showMenu(){
+  if (document.pointerLockElement) document.exitPointerLock();
+  stopTraining(); endTalk();
+  setState('menu'); drawMenu();
+  if (renderer.xr.isPresenting) vrShowMenu();
+}
+
+function updateTasks(){
+  if (!clan || !mentor) return;
+  const st = n => `<span class="stars">${'★'.repeat(n)}${'☆'.repeat(3 - n)}</span>`;
+  $('tasks').innerHTML = `<h3>${clan.name}</h3><div class="who">${save.me.pre}paw · Apprentice${clan.id === 'moss' ? '' : ' · ' + clan.boost}</div>
+    <div class="t ${save.metMentor ? 'done' : ''}">${save.metMentor ? '✓' : '○'} Meet ${mentor.name}</div>
+    <div class="t ${save.stars.battle ? 'done' : ''}">Battle training ${st(save.stars.battle)}</div>
+    <div class="t ${save.stars.hunt ? 'done' : ''}">Hunting training ${st(save.stars.hunt)}</div>
+    <div class="where" id="where"></div>`;
+}
+function whereAmI(){
+  const r = Math.hypot(me.x, me.z), dt = Math.hypot(me.x - TRAIN.x, me.z - TRAIN.z);
+  if (dt < 6) return 'Training hollow';
+  if (r < FLOOR_R + 0.5) return 'Camp';
+  if (r < RIM_R + 1 && me.z > 0) return 'Bramble tunnel';
+  if (inWater(me.x, me.z)) return 'Splashing in the stream';
+  return 'The territory';
+}
+let lastWhere = '';
+let lastNear = null;
+function updatePrompt(){
+  const w = whereAmI();
+  if (w !== lastWhere){ lastWhere = w; const el = $('where'); if (el) el.textContent = '📍 ' + w; }
+  if (state !== 'play' || training?.kind === 'battle'){ $('prompt').classList.add('hide'); return; }
+  const c = training ? null : catInFront();
+  const el = $('prompt');
+  if (c){ el.innerHTML = `<kbd>E</kbd> Talk to ${c.name}`; el.classList.remove('hide'); }
+  if (renderer.xr.isPresenting && c !== lastNear){ lastNear = c; if (vrState.helpT <= 0 && !vrToasts.length) setVRText(c ? `Squeeze a grip to talk to ${c.name}` : ''); }
+  else el.classList.add('hide');
+}
+
+/* =====================================================================
+   THE GAME LOOP
+   setAnimationLoop runs every frame, on a monitor or in a headset.
+   ===================================================================== */
+const clock = new THREE.Clock();
+let chirpT = 3, viewCam = null;
+function tick(dt){
+  windU.value += dt;
+  if (state === 'menu' && !renderer.xr.isPresenting){
+    previewT += dt * 0.07;
+    rig.rotation.set(0, 0, 0);
+    rig.position.set(0, 0, 0);
+    camera.position.set(Math.sin(previewT) * 12.5, 6.2, Math.cos(previewT) * 12.5);
+    camera.lookAt(0, 0.3, 0);
+    aimSun(0, 0);
+  } else {
+    if (renderer.xr.isPresenting) readXRInput(dt);
+    updatePlayer(dt);
+    if (training?.kind === 'battle') updateBattle(dt);
+    if (training?.kind === 'hunt') updateHunt(dt);
+    updatePrompt();
+    aimSun(me.x, me.z);
+  }
+  if (viewCam){ rig.position.set(0, 0, 0); rig.rotation.set(0, 0, 0); camera.position.set(viewCam[0], viewCam[1], viewCam[2]); camera.lookAt(viewCam[3], viewCam[4], viewCam[5]); }
+  sky.position.copy(camera.getWorldPosition(new THREE.Vector3()));
+  if (motes){
+    motes.position.set(Math.round(me.x / 4) * 4, state === 'menu' ? 0 : me.y, Math.round(me.z / 4) * 4);
+    const p = motes.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++){ let y = p.getY(i) + dt * 0.05; if (y > 3) y = 0; p.setY(i, y); p.setX(i, p.getX(i) + Math.sin(windU.value + i) * dt * 0.05); }
+    p.needsUpdate = true;
+  }
+  updateCats(dt);
+  updatePlushes(dt);
+  if (toastT > 0){ toastT -= dt; if (toastT <= 0) $('toast').classList.add('hide'); }
+  chirpT -= dt; if (chirpT <= 0){ chirpT = 2 + Math.random() * 6; if (state !== 'menu') sfx.chirp(); }
+}
+renderer.setAnimationLoop(() => {
+  tick(Math.min(clock.getDelta(), 0.05));
+  renderer.render(scene, camera);
+});
+
+/* =====================================================================
+   START UP
+   ===================================================================== */
+function boot(){
+  if (!save.me || !save.me.look) rollMe();
+  menuClan = CLANS.find(c => c.id === save.clan && c.open) || CLANS[0];
+  drawMenu();
+  buildCamp(menuClan);
+  setPawColor();
+  setupVRButton();
+  loadPlushes();
+  loadCatModel().then(() => { spawnClan(); drawMenu(); })
+    .catch(e => { console.error(e); $('play').textContent = 'The cats couldn\u2019t load. Try refreshing.'; });
+}
+const hot = window.claude?.hot;
+if (hot?.ready) hot.ready(d => { if (d?.save) save = Object.assign(save, d.save); boot(); });
+else boot();
+
+/* Test helpers, for checking the game without playing by hand. */
+window.CLAN = {
+  mute(){ sound.muted = true; if (sound.master) sound.master.gain.value = 0; },
+  get me(){ return me; }, get cats(){ return cats; }, get training(){ return training; },
+  get state(){ return state; }, save:() => save, setState, startGame, startBattle, startHunt,
+  go(x, z, yaw=0){ me.x = x; me.z = z; me.y = groundAt(x, z); me.yaw = yaw; me.vx = me.vz = 0; },
+  look(p){ me.pitch = p; }, swat, jump, interact, camera, scene, setCrouch, heightAt, TRAIN, STUMP,
+  padStep, vrState, setPawFloor, vrShowMenu, vrPause, vrUI, updateVRUI, vrUIPress, controllers, uiPanel, say, get menuClan(){ return menuClan; },
+  advance(sec){ for (let t = 0; t < sec; t += 1 / 30) tick(1 / 30); renderer.render(scene, camera); },
+  // put the camera anywhere to take a look (x, y, z, then the point to look at)
+  view(...v){ viewCam = v.length ? v : null; paws.forEach(p => p.visible = !viewCam); if (viewCam && state === "menu") setState("play"); },
+};
+</script>
+</body>
+</html>
