@@ -321,8 +321,14 @@ const sfx = {
    a VR headset. Everything the player "is" lives in one group called
    the rig: the camera (your eyes) and, in VR, the two controllers.
    ===================================================================== */
+/* LIGHT MODE. Headsets and phones have much less graphics power than a
+   computer, and drawing for two eyes doubles the work. On those, the
+   game builds a lighter world: fewer trees and grass blades, simpler
+   shapes, smaller shadows. Add ?full to the address to force the full
+   world, or ?lite to try light mode on a computer. */
+const LITE = QS.has('lite') || (!QS.has('full') && /OculusBrowser|Quest|Pico|Android|Mobile|SteamOS/i.test(navigator.userAgent));
 const renderer = new THREE.WebGLRenderer({ antialias:true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setPixelRatio(LITE ? 1 : Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -331,6 +337,8 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
 renderer.xr.enabled = true;
 renderer.xr.setReferenceSpaceType('local-floor');
+renderer.xr.setFramebufferScaleFactor(LITE ? 0.85 : 1);   // draw each eye a little smaller in light mode
+renderer.xr.setFoveation(1);                              // less detail at the edges of your view, where you don't look
 document.body.prepend(renderer.domElement);
 
 const scene = new THREE.Scene();
@@ -343,7 +351,7 @@ const hemi = new THREE.HemisphereLight(0xffffff, 0x4a4a30, 0.9);
 scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffffff, 2.6);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.set(LITE ? 1024 : 2048, LITE ? 1024 : 2048);
 Object.assign(sun.shadow.camera, { left:-18, right:18, top:18, bottom:-18, near:1, far:80 });
 sun.shadow.bias = -0.0005;
 sun.shadow.normalBias = 0.02;
@@ -439,11 +447,24 @@ function put(geo, color, x, y, z, sx=1, sy=1, sz=1, rx=0, ry=0, rz=0, jitter=0.0
   batch.push(g);
 }
 const solidMat = new THREE.MeshStandardMaterial({ vertexColors:true, roughness:0.93, metalness:0 });
+/* The glued shapes are cut into squares of land (CHUNK metres wide).
+   The graphics card skips any square that's behind you or off to the
+   side, instead of drawing the whole forest every frame. */
+const CHUNK = 14;
 function flush(name, shadows=true){
   if (!batch.length) return;
-  const m = new THREE.Mesh(mergeGeometries(batch), solidMat);
-  m.name = name; m.castShadow = shadows; m.receiveShadow = true;
-  world.add(m);
+  const cells = new Map();
+  for (const g of batch){
+    g.computeBoundingSphere();
+    const c = g.boundingSphere.center, k = Math.floor(c.x / CHUNK) + ',' + Math.floor(c.z / CHUNK);
+    if (!cells.has(k)) cells.set(k, []);
+    cells.get(k).push(g);
+  }
+  for (const list of cells.values()){
+    const m = new THREE.Mesh(mergeGeometries(list), solidMat);
+    m.name = name; m.castShadow = shadows; m.receiveShadow = true;
+    world.add(m);
+  }
   batch.forEach(g => g.dispose());
   batch = [];
 }
@@ -452,7 +473,8 @@ function flush(name, shadows=true){
    points get similar pushes. */
 const blobCache = new Map();
 function blob(amt=0.3, seed=0, w=14, h=10){
-  const key = amt + '|' + (seed | 0) % 12 + '|' + w;
+  if (LITE){ w = Math.max(6, Math.round(w * 0.6)); h = Math.max(5, Math.round(h * 0.6)); }   // fewer corners in light mode
+  const key = amt + '|' + (seed | 0) % 12 + '|' + w + '|' + h;
   if (blobCache.has(key)) return blobCache.get(key);
   const g = new THREE.SphereGeometry(1, w, h), p = g.attributes.position, v = new THREE.Vector3();
   const sd = (seed | 0) % 12 * 3.7;
@@ -757,7 +779,8 @@ function okSpot(x, z, gap=2.6){
 function buildTerritory(t, r){
   // trees, kept off the path, out of the training hollow and away from the stream
   let placed = 0;
-  for (let i = 0; i < 900 && placed < t.trees; i++){
+  const treeCount = Math.round(t.trees * (LITE ? 0.6 : 1));
+  for (let i = 0; i < 900 && placed < treeCount; i++){
     const a = r() * Math.PI * 2, d = RIM_R + 2.5 + Math.sqrt(r()) * (WORLD_R - 6);
     const x = Math.sin(a) * d, z = Math.cos(a) * d;
     if (!okSpot(x, z, 3)) continue;
@@ -767,12 +790,13 @@ function buildTerritory(t, r){
     placed++;
   }
   // a wall of big trees all round the edge so the world doesn't just stop
-  for (let i = 0; i < 70; i++){
-    const a = i / 70 * Math.PI * 2, d = WORLD_R + 3 + r() * 5;
+  const ring = LITE ? 44 : 70;
+  for (let i = 0; i < ring; i++){
+    const a = i / ring * Math.PI * 2, d = WORLD_R + 3 + r() * 5;
     tree(Math.sin(a) * d, Math.cos(a) * d, 1.2 + r() * 0.4, t, r, t.tree === 'moor' ? 'pine' : t.tree);
   }
   // bushes, ferns, logs, rocks, mushrooms
-  for (let i = 0; i < 900; i++){
+  for (let i = 0, n = LITE ? 550 : 900; i < n; i++){
     const a = r() * Math.PI * 2, d = RIM_R + 1.2 + Math.sqrt(r()) * (WORLD_R - 2);
     const x = Math.sin(a) * d, z = Math.cos(a) * d;
     if (!okSpot(x, z, 1.4)) continue;
@@ -864,17 +888,23 @@ function grassMaterial(){
   };
   return m;
 }
+const GRASS_CELL = 8, GRASS_FAR = LITE ? 18 : 30, grassCells = [];
+/* Hide grass squares that are far from the camera. */
+function cullGrass(p){
+  for (const g of grassCells) g.mesh.visible = Math.hypot(g.x - p.x, g.z - p.z) < GRASS_FAR + GRASS_CELL;
+}
 function buildGrass(t, r){
   const spots = [];
   const add = (x, z, tall) => { if (inWater(x, z)) return; spots.push([x, heightAt(x, z), z, tall]); };
-  for (let i = 0; i < 3200; i++){                                     // camp floor, thinner where cats walk
+  const dens = LITE ? 0.55 : 1;
+  for (let i = 0, n = 3200 * dens; i < n; i++){                                     // camp floor, thinner where cats walk
     const a = r() * Math.PI * 2, d = 2.2 + Math.sqrt(r()) * (FLOOR_R - 1.4);
     const x = Math.sin(a) * d, z = Math.cos(a) * d;
     if (pathDist(x, z) < 1 || obstacles.some(o => Math.hypot(o.x - x, o.z - z) < o.r * 0.9)) continue;
     if (r() > sstep(2.5, 7, d)) continue;                            // the middle of camp is trodden bare
     add(x, z, 0.6 + r() * 0.6);
   }
-  for (let i = 0; i < 17000; i++){                                    // the territory
+  for (let i = 0, n = 17000 * dens; i < n; i++){                                   // the territory
     const a = r() * Math.PI * 2, d = RIM_R + Math.sqrt(r()) * (WORLD_R - 2);
     const x = Math.sin(a) * d, z = Math.cos(a) * d;
     if (pathDist(x, z) < 0.9 || Math.hypot(x - TRAIN.x, z - TRAIN.z) < 4.2) continue;
@@ -882,7 +912,7 @@ function buildGrass(t, r){
     add(x, z, 0.6 + r() * 0.65);
   }
   const tallSpots = [];
-  for (const gp of GRASS_PATCHES) for (let i = 0; i < 110; i++){       // tall hunting grass
+  for (const gp of GRASS_PATCHES) for (let i = 0, n = LITE ? 75 : 110; i < n; i++){       // tall hunting grass
     const a = r() * Math.PI * 2, d = Math.sqrt(r()) * 1.4;
     const x = gp.x + Math.sin(a) * d, z = gp.z + Math.cos(a) * d;
     tallSpots.push([x, heightAt(x, z), z, 1.9 + r() * 1.2]);
@@ -890,8 +920,20 @@ function buildGrass(t, r){
   const mat = grassMaterial();
   const o = new THREE.Object3D(), c = new THREE.Color();
   const g1 = new THREE.Color(t.grass).offsetHSL(0, 0.04, 0.05), g2 = new THREE.Color(t.grass2).offsetHSL(0, 0.02, 0.07), dry = new THREE.Color(0xb7a56a);
-  const make = (list, blades) => {
-    const im = new THREE.InstancedMesh(grassClump(r, blades), mat, list.length);
+  // grass is cut into squares too, and squares far from you aren't drawn at all
+  // (the fog hides them anyway): see cullGrass()
+  const make = (all, blades) => {
+    const clump = grassClump(r, blades), cells = new Map();
+    for (const s of all){
+      const k = Math.floor(s[0] / GRASS_CELL) + ',' + Math.floor(s[2] / GRASS_CELL);
+      if (!cells.has(k)) cells.set(k, []);
+      cells.get(k).push(s);
+    }
+    for (const list of cells.values()) makeCell(list, clump);
+  };
+  const makeCell = (list, clump) => {
+    const im = new THREE.InstancedMesh(clump, mat, list.length);
+    let cx = 0, cz = 0;
     list.forEach((s, i) => {
       o.position.set(s[0], s[1] - 0.01, s[2]);
       o.rotation.set((r() - 0.5) * 0.2, r() * 6.28, (r() - 0.5) * 0.2);
@@ -900,16 +942,19 @@ function buildGrass(t, r){
       o.updateMatrix(); im.setMatrixAt(i, o.matrix);
       c.copy(g1).lerp(g2, fbm(s[0] * 0.2, s[2] * 0.2) * 1.4).lerp(dry, r() < 0.12 ? 0.5 : 0).offsetHSL((r() - 0.5) * 0.02, 0, (r() - 0.5) * 0.06);
       im.setColorAt(i, c);
+      cx += s[0]; cz += s[2];
     });
     im.receiveShadow = true;
     world.add(im);
-    return im;
+    grassCells.push({ mesh:im, x:cx / list.length, z:cz / list.length });
   };
-  grassMesh = make(spots, 10);
-  make(tallSpots, 12);
+  grassCells.length = 0;
+  make(spots, LITE ? 6 : 10);
+  make(tallSpots, LITE ? 8 : 12);
   // little flowers
-  const fl = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.024, 0), new THREE.MeshStandardMaterial({ roughness:0.8 }), 900);
-  for (let i = 0; i < 900; i++){
+  const nf = LITE ? 400 : 900;
+  const fl = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.024, 0), new THREE.MeshStandardMaterial({ roughness:0.8 }), nf);
+  for (let i = 0; i < nf; i++){
     const a = r() * Math.PI * 2, d = 3 + Math.sqrt(r()) * (WORLD_R - 3);
     const x = Math.sin(a) * d, z = Math.cos(a) * d;
     o.position.set(x, heightAt(x, z) + 0.13 + r() * 0.06, z); o.rotation.set(0, 0, 0); o.scale.setScalar(0.7 + r() * 0.8);
@@ -1602,7 +1647,9 @@ function updateCats(dt){
       let a = Math.atan2(me.x - c.x, me.z - c.z) - c.vis; a = Math.atan2(Math.sin(a), Math.cos(a));
       c.forceLook = Math.abs(a) < 1.3 ? a * 0.8 : undefined;
     } else c.forceLook = undefined;
-    animateCat(c, dt);
+    // far-away cats update their animation less often, to save work
+    c.animAcc = (c.animAcc || 0) + dt;
+    if (Math.hypot(c.x - me.x, c.z - me.z) < 14 || c.animAcc > (LITE ? 0.15 : 0.08)){ animateCat(c, c.animAcc); c.animAcc = 0; }
     c.tag.visible = state !== 'menu' && (dm < 3.2 || (c === mentor && !save.metMentor && dm < 60));
     if (c === mentor) c.tag.position.y = dm > 4 ? 0.6 + Math.min(1.2, dm * 0.04) : 0.6;
   }
@@ -2355,6 +2402,7 @@ function tick(dt){
   }
   if (viewCam){ rig.position.set(0, 0, 0); rig.rotation.set(0, 0, 0); camera.position.set(viewCam[0], viewCam[1], viewCam[2]); camera.lookAt(viewCam[3], viewCam[4], viewCam[5]); }
   sky.position.copy(camera.getWorldPosition(new THREE.Vector3()));
+  cullGrass(sky.position);
   if (motes){
     motes.position.set(Math.round(me.x / 4) * 4, state === 'menu' ? 0 : me.y, Math.round(me.z / 4) * 4);
     const p = motes.geometry.attributes.position;
@@ -2396,7 +2444,7 @@ window.CLAN = {
   get state(){ return state; }, save:() => save, setState, startGame, startBattle, startHunt,
   go(x, z, yaw=0){ me.x = x; me.z = z; me.y = groundAt(x, z); me.yaw = yaw; me.vx = me.vz = 0; },
   look(p){ me.pitch = p; }, swat, jump, interact, camera, scene, setCrouch, heightAt, TRAIN, STUMP,
-  padStep, vrState, setPawFloor, vrShowMenu, vrPause, vrUI, updateVRUI, vrUIPress, controllers, uiPanel, say, get menuClan(){ return menuClan; },
+  renderer, LITE, padStep, vrState, setPawFloor, vrShowMenu, vrPause, vrUI, updateVRUI, vrUIPress, controllers, uiPanel, say, get menuClan(){ return menuClan; },
   advance(sec){ for (let t = 0; t < sec; t += 1 / 30) tick(1 / 30); renderer.render(scene, camera); },
   // put the camera anywhere to take a look (x, y, z, then the point to look at)
   view(...v){ viewCam = v.length ? v : null; paws.forEach(p => p.visible = !viewCam); if (viewCam && state === "menu") setState("play"); },
